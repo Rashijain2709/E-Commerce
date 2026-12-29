@@ -1,0 +1,5 @@
+.help {
+  gap: 40px;
+  section { display: grid; gap: 12px; max-width: 70ch; scroll-margin-top: 120px; }
+}
+@media (max-width: 960px) { .help section { scroll-margin-top: 190px; } }
