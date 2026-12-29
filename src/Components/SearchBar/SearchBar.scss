@@ -1,0 +1,22 @@
+.search-bar {
+  position: relative;
+
+  ul {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    left: 0;
+    z-index: 16;
+    max-height: min(70vh, 520px);
+    padding: 6px;
+    overflow-y: auto;
+    border-radius: 6px;
+    background: #fff;
+    box-shadow: 0 4px 20px rgb(27 29 42 / 22%);
+    list-style: none;
+  }
+  li { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 4px; cursor: pointer; }
+  li[aria-selected='true'] { background: #eceef6; }
+  li > :last-child { margin-left: auto; white-space: nowrap; }
+  li img { flex: none; object-fit: cover; }
+}

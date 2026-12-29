@@ -1,14 +1,14 @@
 const router = require('express').Router();
 const { Product, Review, Order } = require('../models');
-const { categories } = require('../config');
 const { HttpError, wrap, requireUser } = require('../http');
+const { search, suggest } = require('../search');
 
+const NEWEST = { createdAt: -1, number: 1 };
 const SORTS = {
-  newest: { createdAt: -1, number: 1 }, 'price-low': { price: 1, number: 1 },
-  'price-high': { price: -1, number: 1 }, rating: { rating: -1, number: 1 }, default: { number: 1 },
+  newest: (a, b) => b.createdAt - a.createdAt, 'price-low': (a, b) => a.price - b.price,
+  'price-high': (a, b) => b.price - a.price, rating: (a, b) => b.rating - a.rating,
 };
 const HIDDEN = '-_id -__v -createdAt -updatedAt -active';
-const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const findProduct = async (number) => {
   const product = /^\d{1,9}$/.test(number) && await Product.findOne({ number: Number(number), active: true }).select(HIDDEN);
@@ -16,29 +16,42 @@ const findProduct = async (number) => {
   return product;
 };
 
+const text = (value) => (typeof value === 'string' ? value.trim().slice(0, 60) : '');
+
+/** Filters set by hand in the address. An empty one ("color=") means the shopper cleared it. */
+const readFilters = (query) => {
+  const chosen = {};
+  for (const name of ['category', 'type', 'color']) {
+    if (typeof query[name] === 'string') chosen[name] = query[name].split(',').filter(Boolean).slice(0, 20);
+  }
+  for (const name of ['min', 'max', 'discount']) {
+    if (typeof query[name] === 'string') chosen[name] = Number(query[name]) > 0 ? Number(query[name]) : undefined;
+  }
+  return chosen;
+};
+
+// The whole catalogue is read and filtered here. That is quick for a few thousand products; a bigger shop needs a search index.
+const catalogue = () => Product.find({ active: true }).select('-_id -__v -updatedAt -active').sort({ number: 1 }).lean();
+const toPublic = ({ createdAt, ...product }) => product;
+
 router.get('/', wrap(async (req, res) => {
-  const { category, search, sort } = req.query;
-  const maxPrice = Number(req.query.max); // rupees
   const limit = Math.min(Math.max(Number.parseInt(req.query.limit, 10) || 12, 1), 48);
   const page = Math.min(Math.max(Number.parseInt(req.query.page, 10) || 1, 1), 1000);
-  const query = Product.find({ active: true });
-  if (categories.includes(category)) query.where('category', category);
-  if (maxPrice > 0) query.where('price').lte(maxPrice * 100);
-  if (typeof search === 'string' && search.trim()) {
-    // Every word has to appear in the name, in any order.
-    for (const word of search.trim().slice(0, 60).split(/\s+/)) query.and([{ name: new RegExp(escapeRegex(word), 'i') }]);
-  }
-  const [items, total] = await Promise.all([
-    query.clone().select(HIDDEN).sort(Object.hasOwn(SORTS, sort) ? SORTS[sort] : SORTS.default).skip((page - 1) * limit).limit(limit),
-    query.clone().countDocuments(),
-  ]);
-  res.json({ items, total, page, pages: Math.ceil(total / limit) });
+  const { hits, applied, ...found } = search(await catalogue(), text(req.query.search), readFilters(req.query));
+  const sort = typeof req.query.sort === 'string' ? req.query.sort : applied.sort;
+  if (Object.hasOwn(SORTS, sort)) hits.sort(SORTS[sort]);
+  res.json({ ...found, applied: { ...applied, sort }, items: hits.slice((page - 1) * limit, page * limit).map(toPublic), total: hits.length, page, pages: Math.ceil(hits.length / limit) });
+}));
+
+router.get('/suggest', wrap(async (req, res) => {
+  const { searches, products } = suggest(await catalogue(), text(req.query.q));
+  res.json({ searches, products: products.map(toPublic) });
 }));
 
 router.get('/featured', wrap(async (_req, res) => {
   const [popular, latest] = await Promise.all([
     Product.find({ active: true, popular: true }).select(HIDDEN).sort({ number: 1 }).limit(4),
-    Product.find({ active: true, popular: false }).select(HIDDEN).sort(SORTS.newest).limit(8),
+    Product.find({ active: true, popular: false }).select(HIDDEN).sort(NEWEST).limit(8),
   ]);
   res.json({ popular, latest });
 }));

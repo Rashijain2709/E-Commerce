@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, money } from '../api';
+import Dropdown from '../Components/Dropdown/Dropdown';
 import OrderSummary from '../Components/OrderSummary/OrderSummary';
 import { useShop } from '../Context/ShopContext';
 import useCartPrice from '../useCartPrice';
@@ -9,6 +10,8 @@ import { PAYMENTS } from './Order';
 import './Checkout.scss';
 
 const FIELDS = [['name', 'Full name', 'name', 60], ['phone', 'Mobile number (+91)', 'tel', 20], ['line', 'Address', 'street-address', 200], ['city', 'City', 'address-level2', 60], ['pin', 'PIN code', 'postal-code', 7]];
+
+const NO_STATE = 'Please choose your state';
 
 const Checkout = () => {
   const { user, cart, promo, emptyCart } = useShop();
@@ -27,6 +30,7 @@ const Checkout = () => {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (!address.state) return setError(NO_STATE);
     setBusy(true);
     setError('');
     try {
@@ -56,12 +60,7 @@ const Checkout = () => {
                 <input required name={name} autoComplete={autoComplete} maxLength={maxLength} type={name === 'phone' ? 'tel' : 'text'} inputMode={name === 'pin' ? 'numeric' : undefined} value={address[name]} onChange={(e) => setAddress({ ...address, [name]: e.target.value })} />
               </label>
             ))}
-            <label>State
-              <select required name="state" autoComplete="address-level1" value={address.state} onChange={(e) => setAddress({ ...address, state: e.target.value })}>
-                <option value="">Choose your state</option>
-                {STATES.map((s) => <option key={s}>{s}</option>)}
-              </select>
-            </label>
+            <Dropdown label="State" placeholder="Choose your state" value={address.state} options={STATES.map((s) => [s, s])} invalid={!address.state && error === NO_STATE} onChange={(state) => { setAddress({ ...address, state }); setError(''); }} />
           </div>
         </fieldset>
         <fieldset>

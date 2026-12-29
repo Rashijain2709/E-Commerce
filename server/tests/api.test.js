@@ -71,6 +71,45 @@ test('products can be filtered, searched, sorted and paged', async () => {
   assert.equal(featured.popular.length, 4); assert.equal(featured.latest[0].number, 1);
 });
 
+test('a search is read the way people type it', async () => {
+  const find = async (q, more = '') => (await call('GET', `/products?limit=48&search=${encodeURIComponent(q)}${more}`)).data;
+
+  const typo = await find('hoddie for boys');
+  assert.equal(typo.corrected, 'hoodie for boys');
+  assert.deepEqual([typo.applied.category, typo.applied.type, typo.exact], [['kid'], ['Hoodies'], true]);
+  assert.ok(typo.items.every((p) => p.category === 'kid' && /hoodie/i.test(p.name)));
+
+  const price = await find('women tops under 800');
+  assert.ok(price.total > 0 && price.items.every((p) => p.category === 'women' && p.price <= 80000));
+  assert.equal(price.applied.max, 800);
+  assert.equal((await find('Men jaket under 2000')).corrected, 'Men jacket under 2000');
+
+  // Something the shop does not sell: say so, and still show the part that is known.
+  const ethnic = await find('women etinic dress');
+  assert.equal(ethnic.exact, false);
+  assert.ok(ethnic.total === 12 && ethnic.items.every((p) => p.category === 'women'));
+  assert.equal((await find('shoes')).total, 0);
+
+  // A filter set by hand wins over the search, and an empty one switches it off.
+  assert.ok((await find('women tops', '&category=men')).items.every((p) => p.category === 'men'));
+  assert.equal((await find('women', '&category=')).total, 36);
+
+  // The number beside a filter is what choosing it shows.
+  const jackets = await find('jackets');
+  for (const { value, count } of jackets.facets.color.filter((f) => f.count)) assert.equal((await find('jackets', `&color=${value}`)).total, count);
+  assert.equal((await call('GET', '/products?category[$ne]=men&search[$gt]=&color[]=Red')).data.total, 36);
+});
+
+test('suggestions lead to searches that find something', async () => {
+  const { searches, products } = (await call('GET', '/products/suggest?q=wom')).data;
+  assert.ok(searches.length > 0 && products.length > 0 && products[0].createdAt === undefined);
+  for (const { text, count } of searches) {
+    const result = (await call('GET', `/products?limit=48&search=${encodeURIComponent(text)}`)).data;
+    assert.deepEqual([result.total, result.exact], [count, true], text);
+  }
+  assert.deepEqual((await call('GET', '/products/suggest?q=')).data, { searches: [], products: [] });
+});
+
 test('accounts: sign up, log in and refuse bad details', async () => {
   const { email, token } = await signUp();
   assert.equal((await call('GET', '/auth/me', { token })).data.email, email);

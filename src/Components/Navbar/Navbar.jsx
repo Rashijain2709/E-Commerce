@@ -1,28 +1,19 @@
-import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useShop } from '../../Context/ShopContext';
 import Logo from '../Logo/Logo';
+import SearchBar from '../SearchBar/SearchBar';
 import './Navbar.scss';
 
 const LINKS = [['/', 'Home'], ['/womens', 'Women'], ['/mens', 'Men'], ['/kids', 'Kids'], ['/search', 'All']];
 
 const Navbar = () => {
   const { user, cartCount, logout } = useShop();
-  const [text, setText] = useState('');
   const navigate = useNavigate();
-
-  const search = (e) => {
-    e.preventDefault();
-    if (text.trim()) navigate(`/search?q=${encodeURIComponent(text.trim())}`);
-  };
 
   return (
     <header className="navbar">
       <Link className="nav-logo" to="/"><Logo /></Link>
-      <form role="search" onSubmit={search}>
-        <input type="search" aria-label="Search products" placeholder="Search jackets, tops, hoodies" maxLength="60" value={text} onChange={(e) => setText(e.target.value)} />
-        <button className="button">Search</button>
-      </form>
+      <SearchBar />
       <div className="nav-account">
         {user ? (
           <>

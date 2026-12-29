@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api, date, money } from '../api';
+import Dropdown from '../Components/Dropdown/Dropdown';
 import { useShop } from '../Context/ShopContext';
 import useLoad from '../useLoad';
 import { PAYMENTS } from './Order';
@@ -37,7 +38,7 @@ const ProductForm = ({ product, onSaved, onClose }) => {
       <label>Name<input required maxLength="100" {...bind('name')} /></label>
       <label>Description<textarea required rows="3" maxLength="1000" {...bind('description')} /></label>
       <div className="form-pair">
-        <label>Category<select {...bind('category')}><option value="women">Women</option><option value="men">Men</option><option value="kid">Kids</option></select></label>
+        <Dropdown label="Category" value={fields.category} options={[['women', 'Women'], ['men', 'Men'], ['kid', 'Kids']]} onChange={(category) => setFields({ ...fields, category })} />
         <label>Stock<input required type="number" min="0" step="1" {...bind('stock')} /></label>
         <label>Price in rupees<input required type="number" min="0" step="0.01" {...bind('price')} /></label>
         <label>MRP in rupees (optional)<input type="number" min="0" step="0.01" {...bind('oldPrice')} /></label>

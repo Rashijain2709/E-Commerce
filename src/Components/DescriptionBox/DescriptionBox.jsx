@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api, date } from '../../api';
 import { useShop } from '../../Context/ShopContext';
 import useLoad from '../../useLoad';
+import Dropdown from '../Dropdown/Dropdown';
 import Stars from '../Stars/Stars';
 import './DescriptionBox.scss';
 
@@ -42,11 +43,7 @@ const DescriptionBox = ({ product, onReviewed }) => {
         <form className="form" onSubmit={submit}>
           <h3>Write a review</h3>
           <p className="quiet">You can review a product after it has been delivered to you.</p>
-          <label>Stars
-            <select value={rating} onChange={(e) => setRating(Number(e.target.value))}>
-              {[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n}</option>)}
-            </select>
-          </label>
+          <Dropdown label="Stars" value={rating} options={[[5, '5 stars, excellent'], [4, '4 stars, good'], [3, '3 stars, okay'], [2, '2 stars, poor'], [1, '1 star, bad']]} onChange={setRating} />
           <label>Your review<textarea required rows="3" maxLength="1000" value={text} onChange={(e) => setText(e.target.value)} /></label>
           <p role="alert" className="error">{problem}</p>
           <button className="button">Send review</button>

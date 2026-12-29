@@ -4,7 +4,7 @@ An online clothes shop for India, with its own backend. It is a portfolio projec
 
 ## What it does
 
-**Shoppers** can search, filter by price and sort products, choose a size, keep a cart (saved to their account after login), use a promo code (`WELCOME10`), check out with an Indian address, follow or cancel their orders, and review products they have received.
+**Shoppers** can search the way they talk (“women black top under 1000”, with typos forgiven and suggestions while typing), filter by type, colour, price and discount, sort products, choose a size, keep a cart (saved to their account after login), use a promo code (`WELCOME10`), check out with an Indian address, follow or cancel their orders, and review products they have received.
 
 **The admin** can add, edit and hide products, change stock, and move orders from placed to shipped to delivered.
 
