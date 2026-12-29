@@ -8,8 +8,6 @@ An online clothes shop for India, with its own backend. It is a portfolio projec
 
 **The admin** can add, edit and hide products, change stock, and move orders from placed to shipped to delivered.
 
-**Visitors** can press "Demo as shopper" or "Demo as admin" on the login page. A demo shopper account deletes itself after 24 hours. The demo admin is read-only and sees made-up orders only.
-
 ## Built with
 
 React, React Router, Context API and SCSS on the front. Node.js, Express, MongoDB (Mongoose) and JWT on the back. Hosted on Vercel, with the API as one serverless function.

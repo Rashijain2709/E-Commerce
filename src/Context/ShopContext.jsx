@@ -5,7 +5,10 @@ export const ShopContext = createContext(null);
 export const useShop = () => useContext(ShopContext);
 
 const CART_KEY = 'retail-rush-cart';
+const KNOWN_KEY = 'retail-rush-has-account';
 const WISHLIST_KEY = 'retail-rush-wishlist';
+/** True once somebody has logged in on this browser. */
+export const hasAccount = () => Boolean(localStorage.getItem(KNOWN_KEY));
 export const MAX_QUANTITY = 10;
 
 const savedList = (key) => {
@@ -50,7 +53,7 @@ const ShopContextProvider = ({ children }) => {
   useEffect(() => {
     if (!localStorage.getItem(TOKEN_KEY)) return;
     Promise.all([api('/auth/me'), api('/cart'), api('/wishlist')])
-      .then(([me, items, wished]) => { setCart(items); setWishlist(wished); setUser(me); })
+      .then(([me, items, wished]) => { setCart(items); setWishlist(wished); setUser(me); localStorage.setItem(KNOWN_KEY, '1'); })
       .catch(() => {})
       .finally(() => setReady(true));
   }, []);
@@ -77,10 +80,11 @@ const ShopContextProvider = ({ children }) => {
   }, [wishlist, user]);
 
   const value = useMemo(() => {
-    /** `kind` is login, register or demo. Things added before logging in stay in the cart. */
+    /** `kind` is login or register. Things added before logging in stay in the cart. */
     const enter = async (kind, body) => {
       const session = await api(`/auth/${kind}`, { method: 'POST', body });
       localStorage.setItem(TOKEN_KEY, session.token);
+      localStorage.setItem(KNOWN_KEY, '1');
       const [saved, wished] = await Promise.all([api('/cart'), api('/wishlist')]);
       setCart((guest) => guest.reduce(addLine, saved));
       setWishlist((guest) => [...new Set([...guest, ...wished])].slice(0, 200));

@@ -5,13 +5,4 @@
 
   &-box { display: grid; gap: 22px; width: min(520px, 100%); margin: auto; padding: clamp(24px, 6vw, 48px); background: #fff; }
   .form .button { justify-self: stretch; }
-  &-demo {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    padding-top: 22px;
-    border-top: 1px solid #e2e2e2;
-    h2 { font-size: 18px; }
-    h2, p { flex-basis: 100%; }
-  }
 }

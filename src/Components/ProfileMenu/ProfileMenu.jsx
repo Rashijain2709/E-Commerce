@@ -10,7 +10,7 @@ const ProfileMenu = () => {
   const box = useRef(null);
   const button = useRef(null);
   const mouse = useRef(false);
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const navigate = useNavigate();
 
   useEffect(() => { setOpen(false); }, [pathname]);
@@ -39,7 +39,7 @@ const ProfileMenu = () => {
         <div id="profile-menu" className="profile-menu">
           {user
             ? <p><strong>Hello, {user.name.split(' ')[0]}</strong>{!user.isDemo && <span>{user.email}</span>}</p>
-            : <><p><strong>Welcome</strong><span>Log in to see your orders and saved addresses</span></p><Link className="button outline" to="/login" onClick={close}>Log in or sign up</Link></>}
+            : <><p><strong>Welcome</strong><span>Log in to see your orders and saved addresses</span></p><Link className="button outline" to={pathname === '/login' ? '/login' : `/login?next=${encodeURIComponent(pathname + search)}`} onClick={close}>Log in or sign up</Link></>}
           <ul>
             {user?.role === 'admin' ? <li><Link to="/admin" onClick={close}>Shop admin</Link></li> : <li><Link to="/orders" onClick={close}>Orders</Link></li>}
             <li><Link to="/wishlist" onClick={close}>Wishlist</Link></li>

@@ -62,7 +62,7 @@ const Checkout = () => {
         <fieldset>
           <legend>Where should it go?</legend>
           <StarNote />
-          {user.isDemo && <p className="quiet">This is a demo, so please use a made-up address.</p>}
+          <p className="quiet">This is a portfolio project, so please use a made-up address.</p>
           {saved?.length > 0 && (
             <Dropdown
               label="Use a saved address" placeholder="Choose an address" value={saved.findIndex((a) => Object.keys(a).every((key) => a[key] === address[key]))}

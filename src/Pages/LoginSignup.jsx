@@ -2,14 +2,14 @@ import { useState } from 'react';
 import { Navigate, useSearchParams } from 'react-router-dom';
 import * as checks from '../checks';
 import Field, { StarNote } from '../Components/Field/Field';
-import { useShop } from '../Context/ShopContext';
+import { hasAccount, useShop } from '../Context/ShopContext';
 import useChecks from '../useChecks';
 import './LoginSignup.scss';
 
 const LoginSignup = () => {
   const { user, ready, enter } = useShop();
   const [params] = useSearchParams();
-  const [isNew, setIsNew] = useState(false);
+  const [isNew, setIsNew] = useState(() => !hasAccount()); // new visitors start with an account, others with the login
   const [fields, setFields] = useState({ name: '', email: '', password: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -20,9 +20,10 @@ const LoginSignup = () => {
     password: isNew ? checks.newPassword(fields.password) : checks.filled(fields.password, 'Please enter your password'),
   });
 
+  const next = params.get('next') ?? '';
+
   if (!ready) return <p className="message">Loading…</p>;
   if (user) {
-    const next = params.get('next') ?? '';
     const safe = /^\/(?![/\\])/.test(next) ? next : '/'; // only pages of this shop
     return <Navigate to={user.role === 'admin' ? '/admin' : safe} replace />;
   }
@@ -42,7 +43,8 @@ const LoginSignup = () => {
   return (
     <div className="loginsignup">
       <div className="loginsignup-box">
-        <h1>{isNew ? 'Sign up' : 'Log in'}</h1>
+        <h1>{isNew ? 'Create your account' : 'Log in'}</h1>
+        {next === '/checkout' && <p>{isNew ? 'You need an account to place an order.' : 'Please log in to place your order.'} Your cart is saved, and you go straight back to checkout.</p>}
         <form className="form" noValidate onSubmit={submit}>
           <StarNote />
           {isNew && input('name', 'Your name', { autoComplete: 'name', maxLength: 60 })}
@@ -56,12 +58,6 @@ const LoginSignup = () => {
           {isNew ? 'Already have an account? ' : 'New here? '}
           <button type="button" className="link" onClick={() => { setIsNew(!isNew); setError(''); hide(); }}>{isNew ? 'Log in' : 'Create an account'}</button>
         </p>
-        <div className="loginsignup-demo">
-          <h2>Just looking around?</h2>
-          <p>Try the shop without an account.</p>
-          <button type="button" className="button outline" disabled={busy} onClick={() => go('demo', { role: 'customer' })}>Demo as shopper</button>
-          <button type="button" className="button outline" disabled={busy} onClick={() => go('demo', { role: 'admin' })}>Demo as admin</button>
-        </div>
       </div>
     </div>
   );
