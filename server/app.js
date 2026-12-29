@@ -17,7 +17,7 @@ app.use('/api', wrap(async (_req, res, next) => {
   next();
 }));
 
-app.get('/api/health', wrap(async (_req, res) => res.json({ ok: true, left: await require('./cleanup').count(), deleted: require('./cleanup').deleted() })));
+app.get('/api/health', (_req, res) => res.json({ ok: true }));
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/products', require('./routes/products'));
 app.use('/api/admin', require('./routes/admin'));
