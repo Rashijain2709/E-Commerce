@@ -1,0 +1,5 @@
+.star { color: #c81e1e; font-weight: 700; }
+.field { display: grid; align-content: start; gap: 6px; }
+.form .field label { display: block; }
+.field-error { display: flex; align-items: center; gap: 6px; color: #b81a1a; font-size: 15px; font-weight: 500; line-height: 1.35; svg { flex: none; } }
+.invalid { border-color: #b81a1a; background: #fff6f5; scroll-margin: 180px 0 60px; }

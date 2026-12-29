@@ -1,18 +1,19 @@
 import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, money } from '../api';
+import * as checks from '../checks';
 import Dropdown from '../Components/Dropdown/Dropdown';
+import Field, { StarNote } from '../Components/Field/Field';
 import OrderSummary from '../Components/OrderSummary/OrderSummary';
 import { useShop } from '../Context/ShopContext';
 import useCartPrice from '../useCartPrice';
+import useChecks from '../useChecks';
 import useLoad from '../useLoad';
 import { STATES } from '../states';
 import { PAYMENTS } from './Order';
 import './Checkout.scss';
 
 const FIELDS = [['name', 'Full name', 'name', 60], ['phone', 'Mobile number (+91)', 'tel', 20], ['line', 'Address', 'street-address', 200], ['city', 'City', 'address-level2', 60], ['pin', 'PIN code', 'postal-code', 7]];
-
-const NO_STATE = 'Please choose your state';
 
 const Checkout = () => {
   const { user, cart, promo, emptyCart } = useShop();
@@ -25,6 +26,10 @@ const Checkout = () => {
   const [busy, setBusy] = useState(false);
   const checkoutId = useRef(crypto.randomUUID()); // lets the shop spot a repeated order
   const navigate = useNavigate();
+  const { passes, errorOf } = useChecks({
+    name: checks.filled(address.name, 'Please enter your name'), phone: checks.phone(address.phone), line: checks.filled(address.line, 'Please enter your address'),
+    city: checks.filled(address.city, 'Please enter your city'), pin: checks.pin(address.pin), state: checks.filled(address.state, 'Please choose your state'),
+  });
 
   if (user.role === 'admin') return <p className="message">Please use a customer account to place orders.</p>;
   if (!cart.length) return <div className="message"><h1>Your cart is empty</h1><Link className="button" to="/search">See all products</Link></div>;
@@ -33,9 +38,9 @@ const Checkout = () => {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!address.state) return setError(NO_STATE);
-    setBusy(true);
     setError('');
+    if (!passes(e.currentTarget)) return;
+    setBusy(true);
     try {
       const order = await api('/orders', {
         method: 'POST',
@@ -53,9 +58,10 @@ const Checkout = () => {
   return (
     <div className="page checkout">
       <h1>Checkout</h1>
-      <form className="form" onSubmit={submit}>
+      <form className="form" noValidate onSubmit={submit}>
         <fieldset>
           <legend>Where should it go?</legend>
+          <StarNote />
           {user.isDemo && <p className="quiet">This is a demo, so please use a made-up address.</p>}
           {saved?.length > 0 && (
             <Dropdown
@@ -65,11 +71,12 @@ const Checkout = () => {
           )}
           <div className="form-pair">
             {FIELDS.map(([name, label, autoComplete, maxLength]) => (
-              <label key={name}>{label}
-                <input required name={name} autoComplete={autoComplete} maxLength={maxLength} type={name === 'phone' ? 'tel' : 'text'} inputMode={name === 'pin' ? 'numeric' : undefined} value={address[name]} onChange={(e) => setAddress({ ...address, [name]: e.target.value })} />
-              </label>
+              <Field
+                key={name} label={label} error={errorOf(name)} name={name} autoComplete={autoComplete} maxLength={maxLength} type={name === 'phone' ? 'tel' : 'text'}
+                inputMode={name === 'pin' ? 'numeric' : undefined} value={address[name]} onChange={(e) => setAddress({ ...address, [name]: e.target.value })}
+              />
             ))}
-            <Dropdown label="State" placeholder="Choose your state" value={address.state} options={STATES.map((s) => [s, s])} invalid={!address.state && error === NO_STATE} onChange={(state) => { setAddress({ ...address, state }); setError(''); }} />
+            <Dropdown label="State" required placeholder="Choose your state" value={address.state} options={STATES.map((s) => [s, s])} error={errorOf('state')} onChange={(state) => setAddress({ ...address, state })} />
           </div>
           <label className="check"><input type="checkbox" checked={saveAddress} onChange={(e) => setSaveAddress(e.target.checked)} />Save this address for next time</label>
         </fieldset>

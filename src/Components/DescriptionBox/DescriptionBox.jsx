@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import { api, date } from '../../api';
 import { useShop } from '../../Context/ShopContext';
+import * as checks from '../../checks';
+import useChecks from '../../useChecks';
 import useLoad from '../../useLoad';
 import Dropdown from '../Dropdown/Dropdown';
+import Field, { StarNote } from '../Field/Field';
 import Stars from '../Stars/Stars';
 import './DescriptionBox.scss';
 
@@ -14,12 +17,16 @@ const DescriptionBox = ({ product, onReviewed }) => {
   const [text, setText] = useState('');
   const [problem, setProblem] = useState('');
 
+  const { passes, errorOf, hide } = useChecks({ text: checks.filled(text, 'Please write your review') });
+
   const submit = async (e) => {
     e.preventDefault();
     setProblem('');
+    if (!passes(e.currentTarget)) return;
     try {
       const { message } = await api(`/products/${product.number}/reviews`, { method: 'POST', body: { rating, text } });
       setText('');
+      hide();
       say(message);
       reload();
       onReviewed();
@@ -40,11 +47,12 @@ const DescriptionBox = ({ product, onReviewed }) => {
         ))}
       </ul>
       {user?.role === 'customer' && !user.isDemo && (
-        <form className="form" onSubmit={submit}>
+        <form className="form" noValidate onSubmit={submit}>
           <h3>Write a review</h3>
           <p className="quiet">You can review a product after it has been delivered to you.</p>
-          <Dropdown label="Stars" value={rating} options={[[5, '5 stars, excellent'], [4, '4 stars, good'], [3, '3 stars, okay'], [2, '2 stars, poor'], [1, '1 star, bad']]} onChange={setRating} />
-          <label>Your review<textarea required rows="3" maxLength="1000" value={text} onChange={(e) => setText(e.target.value)} /></label>
+          <StarNote />
+          <Dropdown label="Stars" required value={rating} options={[[5, '5 stars, excellent'], [4, '4 stars, good'], [3, '3 stars, okay'], [2, '2 stars, poor'], [1, '1 star, bad']]} onChange={setRating} />
+          <Field label="Your review" as="textarea" name="text" rows="3" maxLength="1000" error={errorOf('text')} value={text} onChange={(e) => setText(e.target.value)} />
           <p role="alert" className="error">{problem}</p>
           <button className="button">Send review</button>
         </form>

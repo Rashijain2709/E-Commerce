@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { Navigate, useSearchParams } from 'react-router-dom';
+import * as checks from '../checks';
+import Field, { StarNote } from '../Components/Field/Field';
 import { useShop } from '../Context/ShopContext';
+import useChecks from '../useChecks';
 import './LoginSignup.scss';
 
 const LoginSignup = () => {
@@ -10,6 +13,12 @@ const LoginSignup = () => {
   const [fields, setFields] = useState({ name: '', email: '', password: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+
+  const { passes, errorOf, hide } = useChecks({
+    name: isNew ? checks.filled(fields.name, 'Please enter your name') : undefined,
+    email: checks.email(fields.email),
+    password: isNew ? checks.newPassword(fields.password) : checks.filled(fields.password, 'Please enter your password'),
+  });
 
   if (!ready) return <p className="message">Loading…</p>;
   if (user) {
@@ -23,23 +32,29 @@ const LoginSignup = () => {
     setError('');
     try { await enter(kind, body); } catch (err) { setError(err.message); setBusy(false); }
   };
-  const input = (name, props) => <input name={name} required value={fields[name]} onChange={(e) => setFields({ ...fields, [name]: e.target.value })} {...props} />;
+  const submit = (e) => {
+    e.preventDefault();
+    setError('');
+    if (passes(e.currentTarget)) go(isNew ? 'register' : 'login', fields);
+  };
+  const input = (name, label, props) => <Field name={name} label={label} error={errorOf(name)} value={fields[name]} onChange={(e) => setFields({ ...fields, [name]: e.target.value })} {...props} />;
 
   return (
     <div className="loginsignup">
       <div className="loginsignup-box">
         <h1>{isNew ? 'Sign up' : 'Log in'}</h1>
-        <form className="form" onSubmit={(e) => { e.preventDefault(); go(isNew ? 'register' : 'login', fields); }}>
-          {isNew && <label>Your name{input('name', { autoComplete: 'name', maxLength: 60 })}</label>}
-          <label>Email{input('email', { type: 'email', autoComplete: 'email', maxLength: 120 })}</label>
-          <label>Password{input('password', { type: 'password', autoComplete: isNew ? 'new-password' : 'current-password', ...(isNew && { minLength: 8, maxLength: 72 }) })}</label>
+        <form className="form" noValidate onSubmit={submit}>
+          <StarNote />
+          {isNew && input('name', 'Your name', { autoComplete: 'name', maxLength: 60 })}
+          {input('email', 'Email', { type: 'email', autoComplete: 'email', maxLength: 120 })}
+          {input('password', 'Password', { type: 'password', autoComplete: isNew ? 'new-password' : 'current-password', maxLength: isNew ? 72 : undefined })}
           {isNew && <p className="quiet">Use at least 8 characters. This is a portfolio project, so please choose a password you use nowhere else.</p>}
           <p role="alert" className="error">{error}</p>
           <button className="button" disabled={busy}>{isNew ? 'Create account' : 'Log in'}</button>
         </form>
         <p>
           {isNew ? 'Already have an account? ' : 'New here? '}
-          <button type="button" className="link" onClick={() => { setIsNew(!isNew); setError(''); }}>{isNew ? 'Log in' : 'Create an account'}</button>
+          <button type="button" className="link" onClick={() => { setIsNew(!isNew); setError(''); hide(); }}>{isNew ? 'Log in' : 'Create an account'}</button>
         </p>
         <div className="loginsignup-demo">
           <h2>Just looking around?</h2>

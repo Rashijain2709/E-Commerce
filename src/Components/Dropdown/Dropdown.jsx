@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { FieldError, Star } from '../Field/Field';
 import './Dropdown.scss';
 
 /** A select with a search field. `options` are [value, name] pairs. */
-const Dropdown = ({ label, value, options, onChange, placeholder = 'Choose', invalid = false }) => {
+const Dropdown = ({ label, value, options, onChange, placeholder = 'Choose', required = false, error }) => {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
   const [active, setActive] = useState(0);
@@ -50,15 +51,16 @@ const Dropdown = ({ label, value, options, onChange, placeholder = 'Choose', inv
 
   return (
     <div className="dropdown" ref={box}>
-      <span id={`${id}label`} className="dropdown-label">{label}</span>
+      <span id={`${id}label`} className="dropdown-label">{label}{required && <Star />}</span>
       <button
-        type="button" ref={trigger} className={`dropdown-button${invalid ? ' invalid' : ''}`} aria-haspopup="listbox" aria-expanded={open}
-        aria-labelledby={`${id}label ${id}value`} onClick={() => (open ? close() : show())}
+        type="button" ref={trigger} className={`dropdown-button${error ? ' invalid' : ''}`} aria-haspopup="listbox" aria-expanded={open}
+        aria-labelledby={`${id}label ${id}value`} aria-describedby={error ? `${id}error` : undefined} onClick={() => (open ? close() : show())}
         onKeyDown={(e) => { if (e.key === 'ArrowDown' && !open) { e.preventDefault(); show(); } }}
       >
         <span id={`${id}value`} className={selected ? undefined : 'dropdown-empty'}>{selected ? selected[1] : placeholder}</span>
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
       </button>
+      {error && <FieldError id={`${id}error`}>{error}</FieldError>}
       {open && (
         <div className={`dropdown-menu${above ? ' above' : ''}`}>
           <div className="dropdown-search">

@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { api, date, money } from '../api';
+import * as checks from '../checks';
 import Dropdown from '../Components/Dropdown/Dropdown';
+import Field, { StarNote } from '../Components/Field/Field';
 import { useShop } from '../Context/ShopContext';
+import useChecks from '../useChecks';
 import useLoad from '../useLoad';
 import { PAYMENTS } from './Order';
 import './Orders.scss';
@@ -18,12 +21,21 @@ const ProductForm = ({ product, onSaved, onClose }) => {
     ? { ...product, price: product.price / 100, oldPrice: product.oldPrice ? product.oldPrice / 100 : '' }
     : EMPTY);
   const [error, setError] = useState('');
-  const bind = (name) => ({ value: fields[name], onChange: (e) => setFields({ ...fields, [name]: e.target.value }) });
+  const { passes, errorOf } = useChecks({
+    name: checks.filled(fields.name, 'Please enter the product name'),
+    description: checks.filled(fields.description, 'Please describe the product'),
+    stock: checks.amount(fields.stock, 'Please enter how many you have') ?? (Number.isInteger(Number(fields.stock)) ? undefined : 'Please enter a whole number'),
+    price: checks.amount(fields.price, 'Please enter the price'),
+    oldPrice: fields.oldPrice === '' ? undefined : checks.amount(fields.oldPrice),
+    image: checks.filled(fields.image, 'Please enter where the picture is') ?? (/^(https:\/\/|\/products\/)\S+$/.test(fields.image.trim()) ? undefined : 'This must start with https:// or /products/'),
+  });
+  const bind = (name) => ({ name, error: errorOf(name), value: fields[name], onChange: (e) => setFields({ ...fields, [name]: e.target.value }) });
   const check = (name) => ({ type: 'checkbox', checked: fields[name], onChange: (e) => setFields({ ...fields, [name]: e.target.checked }) });
 
   const save = async (e) => {
     e.preventDefault();
     setError('');
+    if (!passes(e.currentTarget)) return;
     const { name, description, category, image, popular, active, sizes } = fields;
     const body = { name, description, category, image, popular, active, sizes, price: toPaise(fields.price), oldPrice: fields.oldPrice === '' ? null : toPaise(fields.oldPrice), stock: Number(fields.stock) };
     try {
@@ -34,17 +46,18 @@ const ProductForm = ({ product, onSaved, onClose }) => {
   };
 
   return (
-    <form className="form admin-form" onSubmit={save}>
+    <form className="form admin-form" noValidate onSubmit={save}>
       <h2>{product ? `Edit ${product.name}` : 'Add a product'}</h2>
-      <label>Name<input required maxLength="100" {...bind('name')} /></label>
-      <label>Description<textarea required rows="3" maxLength="1000" {...bind('description')} /></label>
+      <StarNote />
+      <Field label="Name" maxLength="100" {...bind('name')} />
+      <Field label="Description" as="textarea" rows="3" maxLength="1000" {...bind('description')} />
       <div className="form-pair">
-        <Dropdown label="Category" value={fields.category} options={[['women', 'Women'], ['men', 'Men'], ['kid', 'Kids']]} onChange={(category) => setFields({ ...fields, category })} />
-        <label>Stock<input required type="number" min="0" step="1" {...bind('stock')} /></label>
-        <label>Price in rupees<input required type="number" min="0" step="0.01" {...bind('price')} /></label>
-        <label>MRP in rupees (optional)<input type="number" min="0" step="0.01" {...bind('oldPrice')} /></label>
+        <Dropdown label="Category" required value={fields.category} options={[['women', 'Women'], ['men', 'Men'], ['kid', 'Kids']]} onChange={(category) => setFields({ ...fields, category })} />
+        <Field label="Stock" type="number" min="0" step="1" {...bind('stock')} />
+        <Field label="Price in rupees" type="number" min="0" step="0.01" {...bind('price')} />
+        <Field label="MRP in rupees (optional)" required={false} type="number" min="0" step="0.01" {...bind('oldPrice')} />
       </div>
-      <label>Picture<input required {...bind('image')} /><span className="quiet">A web address starting with https://, or /products/ and a file name</span></label>
+      <Field label="Picture" hint="A web address starting with https://, or /products/ and a file name" {...bind('image')} />
       <label className="check"><input type="checkbox" checked={fields.sizes.length === 1} onChange={(e) => setFields({ ...fields, sizes: e.target.checked ? ['Free size'] : SIZES })} />One size only, such as a saree</label>
       <label className="check"><input {...check('popular')} />Show on the home page as popular</label>
       <label className="check"><input {...check('active')} />Show in the shop</label>

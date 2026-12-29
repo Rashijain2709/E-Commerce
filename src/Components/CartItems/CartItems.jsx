@@ -2,7 +2,10 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { money } from '../../api';
 import { MAX_QUANTITY, useShop } from '../../Context/ShopContext';
+import * as checks from '../../checks';
 import useCartPrice from '../../useCartPrice';
+import useChecks from '../../useChecks';
+import Field from '../Field/Field';
 import OrderSummary from '../OrderSummary/OrderSummary';
 import './CartItems.scss';
 
@@ -10,6 +13,7 @@ const CartItems = () => {
   const { cart, setQuantity, removeFromCart, setPromo } = useShop();
   const { priced, error } = useCartPrice();
   const [code, setCode] = useState('');
+  const { passes, errorOf } = useChecks({ code: checks.filled(code, 'Please enter a promo code first') });
 
   if (!cart.length) return <div className="message"><h1>Your cart is empty</h1><Link className="button" to="/search">See all products</Link></div>;
   if (error) return <p className="message error">{error.message}</p>;
@@ -47,10 +51,9 @@ const CartItems = () => {
         <p className="error">Something in your cart is no longer sold. <button type="button" className="link" onClick={() => gone.forEach(removeFromCart)}>Remove it</button></p>
       )}
       <div className="cartitems-down">
-        <form onSubmit={(e) => { e.preventDefault(); setPromo(code.trim()); }}>
-          <label htmlFor="promo">Promo code</label>
+        <form noValidate onSubmit={(e) => { e.preventDefault(); if (passes(e.currentTarget)) setPromo(code.trim()); }}>
           <div className="cartitems-promo">
-            <input id="promo" maxLength="20" value={code} onChange={(e) => setCode(e.target.value)} />
+            <Field label="Promo code (optional)" required={false} name="code" maxLength="20" error={errorOf('code')} value={code} onChange={(e) => setCode(e.target.value)} />
             <button className="button outline">Use code</button>
           </div>
           <p role="status" className={priced.promoError ? 'error' : 'success'}>{priced.promoError ?? (priced.promo && `${priced.promo} is applied`)}</p>
