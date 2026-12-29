@@ -3,6 +3,17 @@
   "framework": "create-react-app",
   "redirects": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "retail-rush.vercel.app"
+        }
+      ],
+      "destination": "https://retail-rush-india.vercel.app/",
+      "permanent": false
+    },
+    {
       "source": "/:path*",
       "has": [
         {
