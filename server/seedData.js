@@ -79,19 +79,6 @@ const ethnicFrom = (first) => ETHNIC.map(([category, name, price, oldPrice, desc
 const POPULAR = [2, 5, 9, 10];
 const LATEST = [1, 24, 30, 14, 7, 17, 27, 31]; // shown as new collections, first one newest
 
-const sampleOrder = (n, status, daysAgo, name, city, state, lines) => {
-  const items = lines.map(([number, size, quantity]) => {
-    const [, , productName, price] = PRODUCTS[number - 1];
-    return { product: number, name: productName, image: `/products/${number}.png`, price: price * 100, size, quantity };
-  });
-  const subtotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
-  return {
-    checkoutId: `sample-order-${n}`, isSample: true, status, payment: n % 2 ? 'cod' : 'test-upi', items, subtotal, discount: 0, total: subtotal,
-    address: { name, phone: '+91 00000 00000', line: `${n} Example Street`, city, state, pin: '000000' },
-    createdAt: new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000),
-  };
-};
-
 const ETHNIC_ADDED = { _id: 'ethnic-products' };
 
 /** Brings a shop that is already running up to date, once. The admin's own products and changes stay as they are. */
@@ -104,7 +91,7 @@ const upgrade = async () => {
   await Setting.updateOne(ETHNIC_ADDED, {}, { upsert: true });
 };
 
-/** Adds the products, the demo admin and made-up orders. Leaves anything that already exists alone. */
+/** Adds the products, unless the shop already has some. */
 const seedShop = async () => {
   await Promise.all([User.init(), Product.init(), Order.init()]);
   const added = {};
@@ -117,19 +104,6 @@ const seedShop = async () => {
     })));
     await upgrade();
     added.products = PRODUCTS.length + ETHNIC.length;
-  }
-  if (!(await User.exists({ role: 'admin', isDemo: true }))) {
-    await User.create({ name: 'Demo Admin', email: 'admin@demo.example', role: 'admin', isDemo: true });
-    added.demoAdmin = 1;
-  }
-  if (!(await Order.exists({ isSample: true }))) {
-    await Order.insertMany([
-      sampleOrder(1, 'placed', 0, 'Anya Sample', 'Jaipur', 'Rajasthan', [[24, 'L', 1], [13, 'M', 1]]),
-      sampleOrder(2, 'shipped', 2, 'Dev Sample', 'Pune', 'Maharashtra', [[5, 'S', 2]]),
-      sampleOrder(3, 'delivered', 6, 'Mira Sample', 'Kochi', 'Kerala', [[30, 'M', 1], [27, 'S', 1], [9, 'M', 1]]),
-      sampleOrder(4, 'cancelled', 9, 'Kabir Sample', 'Jaipur', 'Rajasthan', [[17, 'XL', 1]]),
-    ]);
-    added.sampleOrders = 4;
   }
   return added;
 };

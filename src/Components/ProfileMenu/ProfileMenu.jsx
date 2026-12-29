@@ -38,7 +38,7 @@ const ProfileMenu = () => {
       {open && (
         <div id="profile-menu" className="profile-menu">
           {user
-            ? <p><strong>Hello, {user.name.split(' ')[0]}</strong>{!user.isDemo && <span>{user.email}</span>}</p>
+            ? <p><strong>Hello, {user.name.split(' ')[0]}</strong><span>{user.email}</span></p>
             : <><p><strong>Welcome</strong><span>Log in to see your orders and saved addresses</span></p><Link className="button outline" to={pathname === '/login' ? '/login' : `/login?next=${encodeURIComponent(pathname + search)}`} onClick={close}>Log in or sign up</Link></>}
           <ul>
             {user?.role === 'admin' ? <li><Link to="/admin" onClick={close}>Shop admin</Link></li> : <li><Link to="/orders" onClick={close}>Orders</Link></li>}

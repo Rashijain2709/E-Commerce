@@ -30,16 +30,11 @@ const Private = ({ admin, children }) => {
 
 const App = () => {
   const { pathname } = useLocation();
-  const { notice, user } = useShop();
+  const { notice } = useShop();
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
 
   return (
     <>
-      {user?.isDemo && (
-        <p className="demo-bar">
-          {user.role === 'admin' ? 'You are looking around as the demo admin. Changes are not saved.' : 'You are using a demo account. It deletes itself after 24 hours.'}
-        </p>
-      )}
       <Navbar />
       <main>
         <Routes>

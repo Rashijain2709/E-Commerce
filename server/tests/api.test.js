@@ -27,7 +27,6 @@ const makeAdmin = async () => {
   await User.updateOne({ email }, { role: 'admin' });
   return token;
 };
-const demo = async (role) => (await call('POST', '/auth/demo', { body: { role } })).data.token;
 const order = async (token, items, extra = {}) => {
   const { data } = await call('POST', '/cart/price', { body: { items, promo: extra.promo } });
   return call('POST', '/orders', { token, body: { checkoutId: `checkout-${(n += 1)}`, items, address, payment: 'cod', expectedTotal: data.total, ...extra } });
@@ -223,19 +222,17 @@ test('the admin can add, edit and hide products; customers cannot', async () => 
   assert.equal((await call('GET', '/admin/summary', { token: admin })).status, 200);
 });
 
-test('demo visitors: read-only admin sees only made-up orders; demo orders leave stock alone', async () => {
-  const [admin, shopper] = [await demo('admin'), await demo('customer')];
-  const orders = (await call('GET', '/admin/orders', { token: admin })).data;
-  assert.equal(orders.length, 4); assert.ok(orders.every((o) => o.isSample));
-  assert.equal((await call('PATCH', '/admin/products/1', { token: admin, body: { price: 1 } })).status, 403);
-  assert.equal((await call('PATCH', `/admin/orders/${orders[0]._id}`, { token: admin, body: { status: 'shipped' } })).status, 403);
-  assert.equal((await call('GET', '/admin/orders', { token: shopper })).status, 403);
-  const stock = await stockOf(20);
-  const made = await order(shopper, [{ product: 20, size: 'M', quantity: 1 }]);
-  assert.equal(made.status, 201); assert.ok(made.data.expiresAt);
-  await call('POST', `/orders/${made.data._id}/cancel`, { token: shopper });
-  assert.equal(await stockOf(20), stock);
-  assert.equal((await call('GET', '/orders', { token: await demo('customer') })).data.length, 0);
+test('demo accounts and made-up orders from before no longer work or show', async () => {
+  for (const role of ['admin', 'customer']) assert.equal((await call('POST', '/auth/demo', { body: { role } })).status, 404);
+  // Stored directly, the way the old shop left them.
+  const { insertedId } = await User.collection.insertOne({ name: 'Demo Admin', email: 'admin@demo.example', role: 'admin', isDemo: true });
+  const token = jwt.sign({ id: String(insertedId) }, process.env.JWT_SECRET, { expiresIn: '7d' });
+  for (const path of ['/auth/me', '/admin/orders', '/admin/summary']) assert.equal((await call('GET', path, { token })).status, 401);
+  assert.equal((await call('PATCH', '/admin/products/1', { token, body: { price: 1 } })).status, 401);
+  const admin = await makeAdmin();
+  const before = [(await call('GET', '/admin/orders', { token: admin })).data.length, (await call('GET', '/admin/summary', { token: admin })).data];
+  await Order.collection.insertMany([{ checkoutId: 's1', isSample: true, status: 'placed', total: 100, items: [] }, { checkoutId: 's2', isDemo: true, status: 'placed', total: 100, items: [] }]);
+  assert.deepEqual([(await call('GET', '/admin/orders', { token: admin })).data.length, (await call('GET', '/admin/summary', { token: admin })).data], before);
 });
 
 test('newsletter and unknown pages', async () => {

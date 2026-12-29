@@ -110,14 +110,13 @@ router.post('/orders', requireUser, wrap(async (req, res) => {
   const giveBack = () => Promise.all(taken.map(([number, n]) => Product.updateOne({ number }, { $inc: { stock: n } })));
   try {
     for (const [number, n] of needed) {
-      const { name, stock } = priced.items.find((i) => i.product === number);
-      // Demo orders check the stock but leave it alone.
-      const ok = user.isDemo ? stock >= n : await Product.findOneAndUpdate({ number }, { $inc: { stock: -n } }).where('stock').gte(n);
+      const { name } = priced.items.find((i) => i.product === number);
+      const ok = await Product.findOneAndUpdate({ number }, { $inc: { stock: -n } }).where('stock').gte(n);
       if (!ok) throw new HttpError(409, `Not enough stock for "${name}". Please lower the quantity.`);
-      if (!user.isDemo) taken.push([number, n]);
+      taken.push([number, n]);
     }
     const order = await Order.create({
-      user: user._id, checkoutId, address, payment, isDemo: user.isDemo, expiresAt: user.expiresAt,
+      user: user._id, checkoutId, address, payment,
       items: priced.items, subtotal: priced.subtotal, discount: priced.discount, total: priced.total, promo: priced.promo,
     });
     const known = user.addresses.some((a) => Object.keys(address).every((key) => a[key] === address[key]));

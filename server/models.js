@@ -3,8 +3,6 @@ const { sizes, freeSize, categories, payments, maxQuantity } = require('./config
 
 // Prices are whole paise (₹1 = 100 paise), so totals never pick up rounding errors.
 const paise = { type: Number, required: true, min: 0, validate: Number.isInteger };
-// Demo data removes itself: MongoDB deletes a document once this time has passed.
-const expiresAt = { type: Date, index: { expireAfterSeconds: 0 } };
 const quantity = { type: Number, required: true, min: 1, max: maxQuantity, validate: Number.isInteger };
 const size = { type: String, enum: [...sizes, freeSize], required: true };
 const text = (max) => ({ type: String, required: true, trim: true, maxlength: max });
@@ -13,13 +11,11 @@ const address = { name: text(60), phone: text(20), line: text(200), city: text(6
 const User = model('User', new Schema({
   name: { type: String, required: true, trim: true, maxlength: 60 },
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-  password: { type: String, select: false }, // a hash; demo accounts have none
+  password: { type: String, select: false }, // a hash
   role: { type: String, enum: ['customer', 'admin'], default: 'customer' },
-  isDemo: { type: Boolean, default: false },
   cart: [{ _id: false, product: { type: Number, required: true }, size, quantity }],
   wishlist: [Number], // product numbers, newest first
   addresses: [{ _id: false, ...address }],
-  expiresAt,
 }, { timestamps: true }));
 
 const Product = model('Product', new Schema({
@@ -58,9 +54,6 @@ const orderSchema = new Schema({
   subtotal: paise, discount: paise, total: paise,
   promo: String,
   status: { type: String, enum: ['placed', 'shipped', 'delivered', 'cancelled'], default: 'placed' },
-  isDemo: { type: Boolean, default: false },
-  isSample: { type: Boolean, default: false }, // made-up orders shown to the demo admin
-  expiresAt,
 }, { timestamps: true });
 orderSchema.index({ user: 1, checkoutId: 1 }, { unique: true });
 const Order = model('Order', orderSchema);
@@ -72,4 +65,7 @@ const Subscriber = model('Subscriber', new Schema({
 // Remembers one-time changes to the data.
 const Setting = model('Setting', new Schema({ _id: String }));
 
-module.exports = { User, Product, Review, Order, Subscriber, Setting };
+// The shop once had demo accounts and made-up orders. Any that are still stored must never work or show.
+const NOT_DEMO = { isDemo: { $ne: true }, isSample: { $ne: true } };
+
+module.exports = { NOT_DEMO, User, Product, Review, Order, Subscriber, Setting };

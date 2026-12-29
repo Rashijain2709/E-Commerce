@@ -1,9 +1,7 @@
-const { randomUUID } = require('crypto');
 const router = require('express').Router();
 const bcrypt = require('bcryptjs');
 const { rateLimit } = require('express-rate-limit');
 const { User } = require('../models');
-const { demoHours } = require('../config');
 const { HttpError, wrap, signToken, requireUser, isEmail } = require('../http');
 
 const limit = rateLimit({
@@ -12,7 +10,7 @@ const limit = rateLimit({
   message: { message: 'Too many tries. Please wait 15 minutes.' },
 });
 
-const publicUser = ({ name, email, role, isDemo }) => ({ name, email, role, isDemo });
+const publicUser = ({ name, email, role }) => ({ name, email, role });
 const session = (user) => ({ token: signToken(user), user: publicUser(user) });
 
 router.post('/register', limit, wrap(async (req, res) => {
@@ -34,20 +32,6 @@ router.post('/login', limit, wrap(async (req, res) => {
   const user = await User.findOne({ email: email.trim().toLowerCase() }).select('+password');
   if (!user?.password || !(await bcrypt.compare(password, user.password))) throw new HttpError(401, 'Wrong email or password');
   res.json(session(user));
-}));
-
-/** Each demo shopper gets a private account that deletes itself; the demo admin is shared and read-only. */
-router.post('/demo', limit, wrap(async (req, res) => {
-  if (req.body.role === 'admin') {
-    const admin = await User.findOne({ role: 'admin', isDemo: true });
-    if (!admin) throw new HttpError(404, 'The demo is not set up');
-    return res.json(session(admin));
-  }
-  const user = await User.create({
-    name: 'Demo Shopper', email: `${randomUUID()}@demo.example`, isDemo: true,
-    expiresAt: new Date(Date.now() + demoHours * 60 * 60 * 1000),
-  });
-  res.status(201).json(session(user));
 }));
 
 router.get('/me', requireUser, (req, res) => res.json(publicUser(req.user)));

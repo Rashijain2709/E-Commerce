@@ -24,5 +24,4 @@ module.exports = {
   ],
   maxQuantity: 10,
   maxAddresses: 5,
-  demoHours: 24,
 };

@@ -46,7 +46,7 @@ const DescriptionBox = ({ product, onReviewed }) => {
           </li>
         ))}
       </ul>
-      {user?.role === 'customer' && !user.isDemo && (
+      {user?.role === 'customer' && (
         <form className="form" noValidate onSubmit={submit}>
           <h3>Write a review</h3>
           <p className="quiet">You can review a product after it has been delivered to you.</p>

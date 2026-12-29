@@ -78,7 +78,6 @@ router.get('/:number/reviews', wrap(async (req, res) => {
 
 router.post('/:number/reviews', requireUser, wrap(async (req, res) => {
   const { number } = await findProduct(req.params.number);
-  if (req.user.isDemo) throw new HttpError(403, 'Demo accounts cannot write reviews');
   const { rating, text } = req.body;
   if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw new HttpError(400, 'Please choose 1 to 5 stars');
   if (typeof text !== 'string' || !text.trim()) throw new HttpError(400, 'Please write a few words');

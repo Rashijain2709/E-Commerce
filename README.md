@@ -25,7 +25,7 @@ You need Node.js 20 or newer and a MongoDB database.
 ```bash
 npm install
 cp .env.example .env   # then fill in MONGO_URI and JWT_SECRET
-npm run seed           # adds the products and the demo admin
+npm run seed           # adds the products
 npm start              # shop on http://localhost:3000, API on port 5002
 ```
 

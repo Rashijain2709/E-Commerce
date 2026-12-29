@@ -18,7 +18,7 @@ const FIELDS = [['name', 'Full name', 'name', 60], ['phone', 'Mobile number (+91
 const Checkout = () => {
   const { user, cart, promo, emptyCart } = useShop();
   const { priced, error: priceError, refresh } = useCartPrice();
-  const [address, setAddress] = useState({ name: user.isDemo ? '' : user.name, phone: '', line: '', city: '', pin: '', state: '' });
+  const [address, setAddress] = useState({ name: user.name, phone: '', line: '', city: '', pin: '', state: '' });
   const { data: saved } = useLoad(user.role === 'admin' ? null : '/addresses');
   const [saveAddress, setSaveAddress] = useState(true);
   const [payment, setPayment] = useState('cod');

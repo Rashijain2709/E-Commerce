@@ -1,23 +1,20 @@
 const router = require('express').Router();
 const { isValidObjectId } = require('mongoose');
-const { Product, Order, User } = require('../models');
+const { NOT_DEMO, Product, Order, User } = require('../models');
 const { HttpError, wrap, requireAdmin } = require('../http');
 const { cancelOrder } = require('../stock');
 
 router.use(requireAdmin);
 
-// Real customers' names and addresses are never shown to demo visitors.
-const visibleOrders = (req) => (req.user.isDemo ? { isSample: true } : { isSample: false });
-
-router.get('/summary', wrap(async (req, res) => {
+router.get('/summary', wrap(async (_req, res) => {
   const [stats] = await Order.aggregate([
-    { $match: { ...visibleOrders(req), status: { $ne: 'cancelled' } } },
+    { $match: { ...NOT_DEMO, status: { $ne: 'cancelled' } } },
     { $group: { _id: null, sales: { $sum: '$total' }, orders: { $sum: 1 } } },
   ]);
   const [products, lowStock, customers] = await Promise.all([
     Product.countDocuments({ active: true }),
     Product.countDocuments({ active: true }).where('stock').lte(5),
-    User.countDocuments({ role: 'customer', isDemo: false }),
+    User.countDocuments({ role: 'customer', ...NOT_DEMO }),
   ]);
   res.json({ sales: stats?.sales ?? 0, orders: stats?.orders ?? 0, products, lowStock, customers });
 }));
@@ -39,8 +36,8 @@ router.patch('/products/:number', wrap(async (req, res) => {
   res.json(product);
 }));
 
-router.get('/orders', wrap(async (req, res) => {
-  res.json(await Order.find(visibleOrders(req)).sort({ createdAt: -1 }).limit(200));
+router.get('/orders', wrap(async (_req, res) => {
+  res.json(await Order.find(NOT_DEMO).sort({ createdAt: -1 }).limit(200));
 }));
 
 const BEFORE = { shipped: 'placed', delivered: 'shipped' }; // an order moves one step at a time

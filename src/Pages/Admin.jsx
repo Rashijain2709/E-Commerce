@@ -106,7 +106,7 @@ const Orders = ({ onChange }) => {
       {data.map((o) => (
         <li key={o._id}>
           <div>
-            <strong>Order {o._id.slice(-6).toUpperCase()}</strong> <span className={`status status-${o.status}`}>{o.status}</span>{o.isDemo && <span className="quiet"> from a demo visitor</span>}
+            <strong>Order {o._id.slice(-6).toUpperCase()}</strong> <span className={`status status-${o.status}`}>{o.status}</span>
             <p className="quiet">{date(o.createdAt)}, {money(o.total)}, {PAYMENTS[o.payment]}</p>
             <p>{o.items.map((i) => `${i.quantity} × ${i.name} (${i.size})`).join(', ')}</p>
             <p className="quiet">{[o.address.name, o.address.line, o.address.city, o.address.state, o.address.pin, o.address.phone].join(', ')}</p>
