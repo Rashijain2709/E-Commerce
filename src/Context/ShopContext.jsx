@@ -5,12 +5,13 @@ export const ShopContext = createContext(null);
 export const useShop = () => useContext(ShopContext);
 
 const CART_KEY = 'retail-rush-cart';
+const WISHLIST_KEY = 'retail-rush-wishlist';
 export const MAX_QUANTITY = 10;
 
-const savedCart = () => {
+const savedList = (key) => {
   try {
-    const cart = JSON.parse(localStorage.getItem(CART_KEY));
-    return Array.isArray(cart) ? cart : [];
+    const list = JSON.parse(localStorage.getItem(key));
+    return Array.isArray(list) ? list : [];
   } catch { return []; }
 };
 
@@ -25,7 +26,8 @@ const addLine = (cart, line) => {
 const ShopContextProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [ready, setReady] = useState(!localStorage.getItem(TOKEN_KEY)); // false while a saved login is checked
-  const [cart, setCart] = useState(savedCart);
+  const [cart, setCart] = useState(() => savedList(CART_KEY));
+  const [wishlist, setWishlist] = useState(() => savedList(WISHLIST_KEY)); // product numbers, newest first
   const [promo, setPromo] = useState('');
   const [notice, setNotice] = useState(null);
   const timer = useRef();
@@ -40,14 +42,15 @@ const ShopContextProvider = ({ children }) => {
     localStorage.removeItem(TOKEN_KEY);
     setUser(null);
     setCart([]);
+    setWishlist([]);
     setPromo('');
   }, []);
 
-  // A returning visitor: the account's own cart wins.
+  // A returning visitor: the account's own cart and wishlist win.
   useEffect(() => {
     if (!localStorage.getItem(TOKEN_KEY)) return;
-    Promise.all([api('/auth/me'), api('/cart')])
-      .then(([me, items]) => { setCart(items); setUser(me); })
+    Promise.all([api('/auth/me'), api('/cart'), api('/wishlist')])
+      .then(([me, items, wished]) => { setCart(items); setWishlist(wished); setUser(me); })
       .catch(() => {})
       .finally(() => setReady(true));
   }, []);
@@ -66,26 +69,35 @@ const ShopContextProvider = ({ children }) => {
     return () => clearTimeout(wait);
   }, [cart, user]);
 
+  useEffect(() => {
+    localStorage.setItem(WISHLIST_KEY, JSON.stringify(wishlist));
+    if (!user) return undefined;
+    const wait = setTimeout(() => api('/wishlist', { method: 'PUT', body: { items: wishlist } }).catch(() => {}), 400);
+    return () => clearTimeout(wait);
+  }, [wishlist, user]);
+
   const value = useMemo(() => {
     /** `kind` is login, register or demo. Things added before logging in stay in the cart. */
     const enter = async (kind, body) => {
       const session = await api(`/auth/${kind}`, { method: 'POST', body });
       localStorage.setItem(TOKEN_KEY, session.token);
-      const saved = await api('/cart');
+      const [saved, wished] = await Promise.all([api('/cart'), api('/wishlist')]);
       setCart((guest) => guest.reduce(addLine, saved));
+      setWishlist((guest) => [...new Set([...guest, ...wished])].slice(0, 200));
       setUser(session.user);
       return session.user;
     };
     return {
-      user, ready, cart, promo, notice, say, setPromo, enter,
+      user, ready, cart, wishlist, promo, notice, say, setPromo, enter,
       logout: () => { forget(); say('You are logged out'); },
       addToCart: (line) => setCart((c) => addLine(c, line)),
       setQuantity: (line, quantity) => setCart((c) => c.map((l) => (sameLine(l, line) ? { ...l, quantity } : l))),
       removeFromCart: (line) => setCart((c) => c.filter((l) => !sameLine(l, line))),
+      toggleWish: (number) => setWishlist((w) => (w.includes(number) ? w.filter((n) => n !== number) : [number, ...w].slice(0, 200))),
       emptyCart: () => { setCart([]); setPromo(''); },
       cartCount: cart.reduce((sum, l) => sum + l.quantity, 0),
     };
-  }, [user, ready, cart, promo, notice, say, forget]);
+  }, [user, ready, cart, wishlist, promo, notice, say, forget]);
 
   return <ShopContext.Provider value={value}>{children}</ShopContext.Provider>;
 };

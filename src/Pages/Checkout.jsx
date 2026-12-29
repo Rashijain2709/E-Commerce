@@ -5,6 +5,7 @@ import Dropdown from '../Components/Dropdown/Dropdown';
 import OrderSummary from '../Components/OrderSummary/OrderSummary';
 import { useShop } from '../Context/ShopContext';
 import useCartPrice from '../useCartPrice';
+import useLoad from '../useLoad';
 import { STATES } from '../states';
 import { PAYMENTS } from './Order';
 import './Checkout.scss';
@@ -17,6 +18,8 @@ const Checkout = () => {
   const { user, cart, promo, emptyCart } = useShop();
   const { priced, error: priceError, refresh } = useCartPrice();
   const [address, setAddress] = useState({ name: user.isDemo ? '' : user.name, phone: '', line: '', city: '', pin: '', state: '' });
+  const { data: saved } = useLoad(user.role === 'admin' ? null : '/addresses');
+  const [saveAddress, setSaveAddress] = useState(true);
   const [payment, setPayment] = useState('cod');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -36,7 +39,7 @@ const Checkout = () => {
     try {
       const order = await api('/orders', {
         method: 'POST',
-        body: { checkoutId: checkoutId.current, items: cart, promo: promo || undefined, address, payment, expectedTotal: priced.total },
+        body: { checkoutId: checkoutId.current, items: cart, promo: promo || undefined, address, saveAddress, payment, expectedTotal: priced.total },
       });
       navigate(`/orders/${order._id}?new=1`, { replace: true });
       emptyCart();
@@ -54,6 +57,12 @@ const Checkout = () => {
         <fieldset>
           <legend>Where should it go?</legend>
           {user.isDemo && <p className="quiet">This is a demo, so please use a made-up address.</p>}
+          {saved?.length > 0 && (
+            <Dropdown
+              label="Use a saved address" placeholder="Choose an address" value={saved.findIndex((a) => Object.keys(a).every((key) => a[key] === address[key]))}
+              options={saved.map((a, i) => [i, `${a.name}, ${a.line}, ${a.city} ${a.pin}`])} onChange={(i) => { setAddress(saved[i]); setError(''); }}
+            />
+          )}
           <div className="form-pair">
             {FIELDS.map(([name, label, autoComplete, maxLength]) => (
               <label key={name}>{label}
@@ -62,6 +71,7 @@ const Checkout = () => {
             ))}
             <Dropdown label="State" placeholder="Choose your state" value={address.state} options={STATES.map((s) => [s, s])} invalid={!address.state && error === NO_STATE} onChange={(state) => { setAddress({ ...address, state }); setError(''); }} />
           </div>
+          <label className="check"><input type="checkbox" checked={saveAddress} onChange={(e) => setSaveAddress(e.target.checked)} />Save this address for next time</label>
         </fieldset>
         <fieldset>
           <legend>How would you like to pay?</legend>

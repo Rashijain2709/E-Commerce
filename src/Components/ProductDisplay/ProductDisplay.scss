@@ -6,7 +6,7 @@
   width: var(--page);
   margin: 0 auto 60px;
 
-  &-image { width: 100%; height: auto; border-radius: 50% 50% 0 0 / 22% 22% 0 0; background: #eceef6; }
+  &-image { width: 100%; height: auto; aspect-ratio: 350 / 418; object-fit: cover; background: #eceef6; }
   &-info { display: grid; gap: 18px; justify-items: start; }
   &-rating { display: flex; align-items: center; gap: 8px; color: #555; }
   &-price { font-size: 24px; }

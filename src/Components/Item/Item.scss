@@ -1,14 +1,10 @@
 .item {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  color: inherit;
-  text-decoration: none;
 
+  > a { display: flex; flex-direction: column; gap: 4px; color: inherit; text-decoration: none; }
   &-image { overflow: hidden; margin-bottom: 8px; background: #eceef6; }
-  img { display: block; width: 100%; height: auto; }
-  &:hover &-name { text-decoration: underline; }
+  img { display: block; width: 100%; height: auto; aspect-ratio: 350 / 418; object-fit: cover; }
+  > a:hover &-name { text-decoration: underline; }
   &-name { font-weight: 500; }
   &-sold-out { position: absolute; top: 0; left: 0; padding: 4px 12px; background: var(--indigo); color: #fff; font-size: 14px; }
 }

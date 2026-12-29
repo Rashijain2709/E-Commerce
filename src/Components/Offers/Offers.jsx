@@ -5,7 +5,7 @@ const Offers = () => (
   <section className="offers">
     <div>
       <h2>Shop by budget</h2>
-      <p>Use the code <strong>WELCOME10</strong> in your cart for 10% off.</p>
+      <p>Pick an amount and see everything that fits it.</p>
     </div>
     <ul>
       {['750', '1,000', '1,500', '2,000'].map((amount) => (

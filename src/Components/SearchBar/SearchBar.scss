@@ -1,5 +1,9 @@
 .search-bar {
   position: relative;
+  display: flex;
+
+  input { order: 1; min-width: 0; padding: 12px 14px 12px 4px; border-color: transparent; border-left: 0; border-radius: 0 4px 4px 0; background: #f1f2f6; }
+  &-go { flex: none; width: 48px; padding: 0; border: 0; border-radius: 4px 0 0 4px; background: #f1f2f6; color: #4a4e63; line-height: 0; }
 
   ul {
     position: absolute;

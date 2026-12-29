@@ -1,7 +1,7 @@
 const router = require('express').Router();
 const { isValidObjectId } = require('mongoose');
 const { Product, Order, User } = require('../models');
-const { sizes, promos, payments, states, maxQuantity } = require('../config');
+const { sizes, freeSize, promos, payments, states, maxQuantity, maxAddresses } = require('../config');
 const { HttpError, wrap, requireUser } = require('../http');
 const { cancelOrder } = require('../stock');
 
@@ -11,7 +11,7 @@ const readLines = (input) => {
   const lines = new Map();
   for (const line of input) {
     const { product, size, quantity } = line ?? {};
-    if (!Number.isInteger(product) || !sizes.includes(size) || !Number.isInteger(quantity) || quantity < 1) {
+    if (!Number.isInteger(product) || ![...sizes, freeSize].includes(size) || !Number.isInteger(quantity) || quantity < 1) {
       throw new HttpError(400, 'This cart is not valid');
     }
     const key = `${product}-${size}`;
@@ -25,7 +25,7 @@ const readLines = (input) => {
 const priceCart = async (lines, promo) => {
   const products = await Product.find({ active: true }).where('number').in(lines.map((l) => l.product));
   const byNumber = new Map(products.map((p) => [p.number, p]));
-  const items = lines.filter((l) => byNumber.has(l.product)).map((l) => {
+  const items = lines.filter((l) => byNumber.get(l.product)?.sizes.includes(l.size)).map((l) => {
     const { name, image, price, stock } = byNumber.get(l.product);
     return { ...l, name, image, price, stock };
   });
@@ -67,6 +67,27 @@ const readAddress = (input) => {
   return address;
 };
 
+router.get('/wishlist', requireUser, (req, res) => res.json(req.user.wishlist));
+
+router.put('/wishlist', requireUser, wrap(async (req, res) => {
+  const { items } = req.body;
+  if (!Array.isArray(items) || items.length > 200 || !items.every((n) => Number.isInteger(n) && n > 0)) throw new HttpError(400, 'This wishlist is not valid');
+  const wishlist = [...new Set(items)];
+  await User.updateOne({ _id: req.user._id }, { wishlist });
+  res.json(wishlist);
+}));
+
+router.get('/addresses', requireUser, (req, res) => res.json(req.user.addresses));
+
+router.put('/addresses', requireUser, wrap(async (req, res) => {
+  const { items } = req.body;
+  if (!Array.isArray(items)) throw new HttpError(400, 'These addresses are not valid');
+  if (items.length > maxAddresses) throw new HttpError(400, `You can save up to ${maxAddresses} addresses`);
+  const addresses = items.map(readAddress);
+  await User.updateOne({ _id: req.user._id }, { addresses });
+  res.json(addresses);
+}));
+
 router.post('/orders', requireUser, wrap(async (req, res) => {
   const { user } = req;
   if (user.role === 'admin') throw new HttpError(403, 'Please use a customer account to place orders');
@@ -99,7 +120,9 @@ router.post('/orders', requireUser, wrap(async (req, res) => {
       user: user._id, checkoutId, address, payment, isDemo: user.isDemo, expiresAt: user.expiresAt,
       items: priced.items, subtotal: priced.subtotal, discount: priced.discount, total: priced.total, promo: priced.promo,
     });
-    await User.updateOne({ _id: user._id }, { cart: [] });
+    const known = user.addresses.some((a) => Object.keys(address).every((key) => a[key] === address[key]));
+    const addresses = req.body.saveAddress === true && !known ? [address, ...user.addresses].slice(0, maxAddresses) : user.addresses;
+    await User.updateOne({ _id: user._id }, { cart: [], addresses });
     res.status(201).json(order);
   } catch (err) {
     await giveBack();

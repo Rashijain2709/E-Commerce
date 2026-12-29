@@ -9,6 +9,11 @@ const CATEGORIES = {
 const CATEGORY_NAMES = { women: 'Women', men: 'Men', kid: 'Kids' };
 
 const TYPES = {
+  Kurtas: ['kurta', 'kurtas', 'kurti', 'kurtis', 'salwar', 'kameez'],
+  Sarees: ['saree', 'sarees', 'sari', 'saris'],
+  Lehengas: ['lehenga', 'lehengas', 'lehnga', 'ghagra', 'choli'],
+  Sherwanis: ['sherwani', 'sherwanis'],
+  Dresses: ['dress', 'dresses', 'gown', 'gowns', 'frock', 'frocks'],
   Hoodies: ['hoodie', 'hoodies'],
   Sweatshirts: ['sweatshirt', 'sweatshirts'],
   Sweaters: ['sweater', 'sweaters', 'pullover', 'pullovers', 'jumper'],
@@ -20,11 +25,15 @@ const TYPES = {
 // The first word is the filter; the others are shades that belong to it.
 const COLORS = {
   Black: ['black'], White: ['white'], Grey: ['grey', 'gray'], Navy: ['navy'], Blue: ['blue', 'denim'], Red: ['red'], Maroon: ['maroon', 'burgundy'],
-  Pink: ['pink'], Purple: ['purple', 'mauve'], Orange: ['orange', 'rust'], Yellow: ['yellow', 'mustard'], Green: ['green', 'olive', 'mint', 'teal'], Brown: ['brown'],
+  Pink: ['pink'], Purple: ['purple', 'mauve'], Orange: ['orange', 'rust', 'terracotta'], Yellow: ['yellow', 'mustard'], Beige: ['beige', 'cream', 'gold', 'golden'], Green: ['green', 'olive', 'mint', 'teal'], Brown: ['brown'],
 };
 
 const WARM = ['Jackets', 'Hoodies', 'Sweatshirts', 'Sweaters'];
-const TYPE_GROUPS = { winter: WARM, winterwear: WARM, warm: WARM };
+const ETHNIC = ['Kurtas', 'Sarees', 'Lehengas', 'Sherwanis'];
+const TYPE_GROUPS = {
+  ethnic: ETHNIC, traditional: ETHNIC, festive: ETHNIC, wedding: ETHNIC, indian: ETHNIC,
+  winter: WARM, winterwear: WARM, warm: WARM,
+};
 const SORT_WORDS = { cheap: 'price-low', cheapest: 'price-low', new: 'newest', newest: 'newest', latest: 'newest' };
 const IGNORED = new Set('a an and the for with in of on to by or my me i is ka ke ki liye wear clothes clothing cloth collection products product buy online shop rs inr rupees rupee'.split(' '));
 
@@ -103,11 +112,14 @@ const understand = (text, items) => {
   const vocabulary = new Set([...known, ...nameWords]);
   const add = (list, ...values) => values.forEach((v) => { if (!list.includes(v)) list.push(v); });
 
+  const isEthnic = words.some((w) => TYPE_GROUPS[vocabulary.has(w) ? w : closest(w, vocabulary)] === ETHNIC);
+
   const spelled = words.map((typed) => {
     if (IGNORED.has(typed)) return typed;
     const partOfName = typed.length >= 3 && [...nameWords].some((w) => w.startsWith(typed));
     const word = vocabulary.has(typed) || partOfName ? typed : closest(typed, vocabulary) ?? typed;
     const color = colorOf.get(word);
+    if (isEthnic && typeOf.get(word) === 'Dresses') return word; // in "ethnic dress", dress just means clothes
     if (categoryOf.has(word)) add(found.category, categoryOf.get(word));
     else if (typeOf.has(word) && !(nameWords.has(word) && !word.startsWith(typeOf.get(word).toLowerCase().slice(0, -1)))) add(found.type, typeOf.get(word));
     else if (TYPE_GROUPS[word]) add(found.type, ...TYPE_GROUPS[word]);
@@ -207,4 +219,11 @@ const suggest = (products, text) => {
   return { searches, products: (hits.length || !searches.length ? hits : search(products, searches[0].text, {}).hits).slice(0, 4) };
 };
 
-module.exports = { search, suggest };
+/** Every type the shop sells, with a picture and the lowest price, for the home page. */
+const typesOf = (products) => {
+  const items = products.map(describe);
+  return Object.keys(TYPES).map((name) => items.filter((i) => i.type === name)).filter((found) => found.length)
+    .map((found) => ({ name: found[0].type, image: found[0].product.image, from: Math.min(...found.map((i) => i.product.price)) }));
+};
+
+module.exports = { search, suggest, typesOf };

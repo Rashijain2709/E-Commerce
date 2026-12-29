@@ -11,6 +11,7 @@ module.exports = {
   jwtSecret: () => required('JWT_SECRET'),
   port: Number(process.env.PORT) || 5002,
   sizes: ['S', 'M', 'L', 'XL', 'XXL'],
+  freeSize: 'Free size', // one size for everyone, such as a saree
   categories: ['women', 'men', 'kid'],
   promos: { WELCOME10: 10 }, // code: percent off
   payments: ['cod', 'test-upi', 'test-card'],
@@ -22,5 +23,6 @@ module.exports = {
     'Ladakh', 'Lakshadweep', 'Puducherry',
   ],
   maxQuantity: 10,
+  maxAddresses: 5,
   demoHours: 24,
 };

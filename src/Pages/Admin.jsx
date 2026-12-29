@@ -8,7 +8,8 @@ import './Orders.scss';
 import './Admin.scss';
 
 const NEXT = { placed: ['shipped', 'Mark as shipped'], shipped: ['delivered', 'Mark as delivered'] };
-const EMPTY = { name: '', description: '', category: 'women', image: '/products/1.png', price: '', oldPrice: '', stock: '', popular: false, active: true };
+const SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
+const EMPTY = { name: '', description: '', category: 'women', image: '/products/1.png', price: '', oldPrice: '', stock: '', popular: false, active: true, sizes: SIZES };
 const toPaise = (value) => Math.round(Number(value) * 100);
 
 const ProductForm = ({ product, onSaved, onClose }) => {
@@ -23,8 +24,8 @@ const ProductForm = ({ product, onSaved, onClose }) => {
   const save = async (e) => {
     e.preventDefault();
     setError('');
-    const { name, description, category, image, popular, active } = fields;
-    const body = { name, description, category, image, popular, active, price: toPaise(fields.price), oldPrice: fields.oldPrice === '' ? null : toPaise(fields.oldPrice), stock: Number(fields.stock) };
+    const { name, description, category, image, popular, active, sizes } = fields;
+    const body = { name, description, category, image, popular, active, sizes, price: toPaise(fields.price), oldPrice: fields.oldPrice === '' ? null : toPaise(fields.oldPrice), stock: Number(fields.stock) };
     try {
       await api(product ? `/admin/products/${product.number}` : '/admin/products', { method: product ? 'PATCH' : 'POST', body });
       say('Product saved');
@@ -44,6 +45,7 @@ const ProductForm = ({ product, onSaved, onClose }) => {
         <label>MRP in rupees (optional)<input type="number" min="0" step="0.01" {...bind('oldPrice')} /></label>
       </div>
       <label>Picture<input required {...bind('image')} /><span className="quiet">A web address starting with https://, or /products/ and a file name</span></label>
+      <label className="check"><input type="checkbox" checked={fields.sizes.length === 1} onChange={(e) => setFields({ ...fields, sizes: e.target.checked ? ['Free size'] : SIZES })} />One size only, such as a saree</label>
       <label className="check"><input {...check('popular')} />Show on the home page as popular</label>
       <label className="check"><input {...check('active')} />Show in the shop</label>
       <p role="alert" className="error">{error}</p>

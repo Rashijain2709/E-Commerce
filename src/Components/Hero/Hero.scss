@@ -1,27 +1,29 @@
-// The categories are shown as arched windows, like a jharokha.
 .hero {
-  margin-bottom: 64px;
-  background: var(--indigo);
-  color: #fff;
+  margin-bottom: 28px;
 
-  &-inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 56px; align-items: center; width: var(--page); margin: auto; padding-top: 56px; }
-  &-text { padding-bottom: 56px; }
-  h1 { font-size: clamp(40px, 5.2vw, 66px); line-height: 1.05; }
-  p { max-width: 34ch; margin: 18px 0 28px; font-size: 19px; }
+  &-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  &-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+  &-slide { flex: 0 0 100%; display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr); scroll-snap-align: start; background: #fbf6ec; color: inherit; text-decoration: none; }
+  &-slide:focus-visible { outline-offset: -4px; }
+  &-slide img { display: block; width: 100%; height: clamp(320px, 36vw, 540px); object-fit: cover; object-position: 50% 12%; }
+  &-text { display: grid; align-content: center; justify-items: start; gap: 14px; padding: 24px clamp(20px, 3vw, 56px); }
+  &-text strong { font-family: 'Rozha One', Georgia, serif; font-size: clamp(30px, 3.6vw, 54px); font-weight: 400; line-height: 1.08; }
+  &-text > span { font-size: 19px; }
+  &-text em { padding-top: 14px; border-top: 1px solid #cfc6b2; color: var(--indigo); font-style: normal; font-weight: 600; }
+  &-slide:hover em { text-decoration: underline; }
 
-  &-doors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-self: end; }
-  &-doors a { display: flex; flex-direction: column-reverse; gap: 12px; color: #fff; font-size: 20px; font-weight: 600; text-align: center; text-decoration: none; }
-  &-doors a:hover { text-decoration: underline; }
-  &-doors span { padding: 8px 8px 0; border-radius: 50% 50% 0 0 / 34% 34% 0 0; background: var(--marigold); }
-  img { display: block; width: 100%; height: auto; aspect-ratio: 0.66; object-fit: cover; border-radius: 50% 50% 0 0 / 34% 34% 0 0; background: #eceef6; }
+  &-dots { display: flex; align-items: center; justify-content: center; margin-top: 6px; }
+  &-dots button { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; background: none; color: #4a4e63; }
+  &-dots button:not(.hero-play)::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: #c4c7d3; }
+  &-dots button[aria-current='true']::before { background: #4a4e63; }
 }
 
 @media (max-width: 760px) {
   .hero {
-    margin-bottom: 48px;
-    &-inner { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-top: 36px; }
-    &-text { padding: 0; }
-    &-doors { gap: 10px; }
-    &-doors span { padding: 5px 5px 0; }
+    &-slide { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+    &-slide img { height: 62vw; }
+    &-text { align-content: start; gap: 8px; padding: 18px 16px 22px; }
+    &-text > span { font-size: 17px; }
+    &-text em { padding-top: 4px; border: 0; }
   }
 }

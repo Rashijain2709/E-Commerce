@@ -11,6 +11,9 @@ import LoginSignup from './Pages/LoginSignup';
 import Orders from './Pages/Orders';
 import Order from './Pages/Order';
 import Admin from './Pages/Admin';
+import Wishlist from './Pages/Wishlist';
+import Coupons from './Pages/Coupons';
+import Addresses from './Pages/Addresses';
 import NotFound from './Pages/NotFound';
 import { useShop } from './Context/ShopContext';
 
@@ -51,6 +54,9 @@ const App = () => {
           <Route path="/orders" element={<Private><Orders /></Private>} />
           <Route path="/orders/:id" element={<Private><Order /></Private>} />
           <Route path="/admin" element={<Private admin><Admin /></Private>} />
+          <Route path="/wishlist" element={<Wishlist />} />
+          <Route path="/coupons" element={<Coupons />} />
+          <Route path="/addresses" element={<Private><Addresses /></Private>} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>

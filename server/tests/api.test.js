@@ -40,20 +40,20 @@ before(async () => {
   ({ User, Product, Order } = require('../models'));
   const app = require('../app');
   await require('../db')();
-  await require('../seedData')();
+  await require('../seedData').seedShop();
   await new Promise((done) => { server = app.listen(0, done); });
   base = `http://127.0.0.1:${server.address().port}/api`;
 });
 after(async () => { server.closeAllConnections(); server.close(); await mongoose.disconnect(); await mongo.stop(); });
 
 test('seeding twice adds nothing the second time', async () => {
-  assert.deepEqual(await require('../seedData')(), {});
-  assert.equal(await Product.countDocuments(), 36);
+  assert.deepEqual(await require('../seedData').seedShop(), {});
+  assert.equal(await Product.countDocuments(), 61);
 });
 
 test('products can be filtered, searched, sorted and paged', async () => {
   const women = (await call('GET', '/products?category=women&limit=5&page=3')).data;
-  assert.equal(women.total, 12); assert.equal(women.pages, 3); assert.equal(women.items.length, 2);
+  assert.equal(women.total, 29); assert.equal(women.pages, 6); assert.equal(women.items.length, 5);
   const found = (await call('GET', '/products?search=jacket%20navy')).data.items;
   assert.ok(found.length > 1 && found.every((p) => /navy/i.test(p.name) && /jacket/i.test(p.name)));
   const prices = (await call('GET', '/products?sort=price-low&limit=48')).data.items.map((p) => p.price);
@@ -68,7 +68,8 @@ test('products can be filtered, searched, sorted and paged', async () => {
   assert.equal((await call('GET', '/products/9999')).status, 404);
   assert.equal((await call('GET', '/products/abc')).status, 404);
   const featured = (await call('GET', '/products/featured')).data;
-  assert.equal(featured.popular.length, 4); assert.equal(featured.latest[0].number, 1);
+  assert.equal(featured.popular.length, 4); assert.equal(featured.latest[0].number, 37);
+  assert.ok(featured.types.length === 11 && featured.types.every((t) => t.image && t.from > 0));
 });
 
 test('a search is read the way people type it', async () => {
@@ -84,20 +85,24 @@ test('a search is read the way people type it', async () => {
   assert.equal(price.applied.max, 800);
   assert.equal((await find('Men jaket under 2000')).corrected, 'Men jacket under 2000');
 
-  // Something the shop does not sell: say so, and still show the part that is known.
   const ethnic = await find('women etinic dress');
-  assert.equal(ethnic.exact, false);
-  assert.ok(ethnic.total === 12 && ethnic.items.every((p) => p.category === 'women'));
+  assert.deepEqual([ethnic.corrected, ethnic.exact, ethnic.applied.category], ['women ethnic dress', true, ['women']]);
+  assert.ok(ethnic.total === 13 && ethnic.items.every((p) => p.category === 'women' && /kurta|saree|lehenga/i.test(p.name)));
+  assert.ok((await find('dresses')).items.every((p) => /dress|gown/i.test(p.name)));
+
+  // Something the shop does not sell: say so, and still show the part that is known.
+  const jeans = await find('men jeans');
+  assert.ok(!jeans.exact && jeans.total > 0 && jeans.items.every((p) => p.category === 'men'));
   assert.equal((await find('shoes')).total, 0);
 
   // A filter set by hand wins over the search, and an empty one switches it off.
   assert.ok((await find('women tops', '&category=men')).items.every((p) => p.category === 'men'));
-  assert.equal((await find('women', '&category=')).total, 36);
+  assert.equal((await find('women', '&category=')).total, 61);
 
   // The number beside a filter is what choosing it shows.
   const jackets = await find('jackets');
   for (const { value, count } of jackets.facets.color.filter((f) => f.count)) assert.equal((await find('jackets', `&color=${value}`)).total, count);
-  assert.equal((await call('GET', '/products?category[$ne]=men&search[$gt]=&color[]=Red')).data.total, 36);
+  assert.equal((await call('GET', '/products?category[$ne]=men&search[$gt]=&color[]=Red')).data.total, 61);
 });
 
 test('suggestions lead to searches that find something', async () => {
@@ -210,7 +215,7 @@ test('the admin can add, edit and hide products; customers cannot', async () => 
   const body = { name: 'New Shirt', description: 'A shirt', category: 'men', image: '/products/13.png', price: 2000, stock: 5 };
   assert.equal((await call('POST', '/admin/products', { token, body })).status, 403);
   const made = await call('POST', '/admin/products', { token: admin, body });
-  assert.equal(made.status, 201); assert.equal(made.data.number, 37);
+  assert.equal(made.status, 201); assert.equal(made.data.number, 62);
   assert.equal((await call('POST', '/admin/products', { token: admin, body: { ...body, price: -1 } })).status, 400);
   assert.equal((await call('POST', '/admin/products', { token: admin, body: { ...body, image: 'javascript:alert(1)' } })).status, 400);
   assert.equal((await call('PATCH', '/admin/products/37', { token: admin, body: { active: false, number: 1 } })).data.number, 37);
@@ -238,4 +243,48 @@ test('newsletter and unknown pages', async () => {
   assert.equal((await call('POST', '/newsletter', { body: { email: 'nope' } })).status, 400);
   assert.equal((await call('GET', '/nothing')).status, 404);
   assert.deepEqual((await call('GET', '/health')).data, { ok: true });
+});
+
+test('the wishlist belongs to the account and keeps its order', async () => {
+  const { token } = await signUp();
+  assert.deepEqual((await call('PUT', '/wishlist', { token, body: { items: [5, 2, 5] } })).data, [5, 2]);
+  assert.deepEqual((await call('GET', '/wishlist', { token })).data, [5, 2]);
+  assert.deepEqual((await call('GET', '/products/list?numbers=5,2,9999,x')).data.map((p) => p.number), [5, 2]);
+  for (const items of ['5', [{}], ['5'], [-1]]) assert.equal((await call('PUT', '/wishlist', { token, body: { items } })).status, 400);
+  assert.equal((await call('GET', '/wishlist')).status, 401);
+});
+
+test('an address is saved only when asked, once, and checked', async () => {
+  const { token } = await signUp();
+  const lines = [{ product: 12, size: 'M', quantity: 1 }];
+  assert.equal((await order(token, lines)).status, 201);
+  assert.deepEqual((await call('GET', '/addresses', { token })).data, []);
+  await order(token, lines, { saveAddress: true });
+  await order(token, lines, { saveAddress: true });
+  const { data } = await call('GET', '/addresses', { token });
+  assert.equal(data.length, 1); assert.equal(data[0].city, 'Pune');
+  assert.equal((await call('PUT', '/addresses', { token, body: { items: [{ ...address, pin: '12' }] } })).status, 400);
+  assert.equal((await call('PUT', '/addresses', { token, body: { items: Array(6).fill(address) } })).status, 400);
+  assert.deepEqual((await call('PUT', '/addresses', { token, body: { items: [] } })).data, []);
+});
+
+test('a saree comes in one size only', async () => {
+  const { number, sizes } = (await call('GET', '/products?search=saree')).data.items[0];
+  assert.deepEqual(sizes, ['Free size']);
+  const { token } = await signUp();
+  assert.equal((await order(token, [{ product: number, size: 'Free size', quantity: 1 }])).status, 201);
+  assert.equal((await call('POST', '/cart/price', { body: { items: [{ product: number, size: 'M', quantity: 1 }] } })).data.removed, 1);
+});
+
+test('a running shop gets the new products once, after its own', async () => {
+  const { Setting } = require('../models');
+  const { upgrade } = require('../seedData');
+  await Product.deleteMany({ image: /unsplash/ });
+  await Setting.deleteMany();
+  const own = await Product.create({ number: 37, name: 'My own shirt', description: 'Mine', category: 'men', image: '/products/1.png', price: 100, stock: 1 });
+  const count = await Product.countDocuments();
+  await Promise.all([upgrade(), upgrade()]);
+  await upgrade();
+  assert.equal(await Product.countDocuments(), count + 25);
+  assert.equal((await Product.findOne({ number: 37 })).name, own.name);
 });

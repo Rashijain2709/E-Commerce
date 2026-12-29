@@ -1,7 +1,7 @@
 const router = require('express').Router();
 const { Product, Review, Order } = require('../models');
 const { HttpError, wrap, requireUser } = require('../http');
-const { search, suggest } = require('../search');
+const { search, suggest, typesOf } = require('../search');
 
 const NEWEST = { createdAt: -1, number: 1 };
 const SORTS = {
@@ -16,7 +16,7 @@ const findProduct = async (number) => {
   return product;
 };
 
-const text = (value) => (typeof value === 'string' ? value.trim().slice(0, 60) : '');
+const text = (value, max = 60) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
 
 /** Filters set by hand in the address. An empty one ("color=") means the shopper cleared it. */
 const readFilters = (query) => {
@@ -49,11 +49,19 @@ router.get('/suggest', wrap(async (req, res) => {
 }));
 
 router.get('/featured', wrap(async (_req, res) => {
-  const [popular, latest] = await Promise.all([
+  const [popular, latest, all] = await Promise.all([
     Product.find({ active: true, popular: true }).select(HIDDEN).sort({ number: 1 }).limit(4),
     Product.find({ active: true, popular: false }).select(HIDDEN).sort(NEWEST).limit(8),
+    catalogue(),
   ]);
-  res.json({ popular, latest });
+  res.json({ popular, latest, types: typesOf(all) });
+}));
+
+/** The products on a wishlist, in the order asked for. */
+router.get('/list', wrap(async (req, res) => {
+  const numbers = text(req.query.numbers, 1200).split(',').map(Number).filter(Number.isInteger).slice(0, 200);
+  const products = await Product.find({ active: true }).where('number').in(numbers).select(HIDDEN);
+  res.json(numbers.map((n) => products.find((p) => p.number === n)).filter(Boolean));
 }));
 
 router.get('/:number', wrap(async (req, res) => {

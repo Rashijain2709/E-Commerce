@@ -1,7 +1,7 @@
 const bcrypt = require('bcryptjs');
 const mongoose = require('mongoose');
 const connectDb = require('./db');
-const seedShop = require('./seedData');
+const { seedShop } = require('./seedData');
 const { User } = require('./models');
 
 (async () => {

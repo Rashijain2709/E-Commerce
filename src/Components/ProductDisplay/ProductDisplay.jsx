@@ -1,15 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MAX_QUANTITY, useShop } from '../../Context/ShopContext';
+import Heart from '../Heart/Heart';
 import Price from '../Price/Price';
 import Stars from '../Stars/Stars';
 import './ProductDisplay.scss';
 
-const SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
-
 const ProductDisplay = ({ product }) => {
   const { addToCart, cart, say } = useShop();
-  const [size, setSize] = useState(null);
+  const [size, setSize] = useState(product.sizes.length === 1 ? product.sizes[0] : null);
   const [error, setError] = useState('');
   const inCart = cart.filter((l) => l.product === product.number).reduce((sum, l) => sum + l.quantity, 0);
 
@@ -19,7 +18,7 @@ const ProductDisplay = ({ product }) => {
     if (inCart >= product.stock || line?.quantity >= MAX_QUANTITY) return setError('You already have all we can offer in your cart');
     setError('');
     addToCart({ product: product.number, size, quantity: 1 });
-    return say(`${product.name}, size ${size}, is in your cart`);
+    return say(`${product.name} (${size}) is in your cart`);
   };
 
   return (
@@ -33,8 +32,8 @@ const ProductDisplay = ({ product }) => {
         <div className="product-display-price"><Price product={product} /><p className="quiet">Includes all taxes. Free delivery.</p></div>
         <p>{product.description}</p>
         <fieldset>
-          <legend>Choose a size</legend>
-          {SIZES.map((s) => (
+          <legend>{product.sizes.length === 1 ? 'Size' : 'Choose a size'}</legend>
+          {product.sizes.map((s) => (
             <label key={s}>
               <input type="radio" name="size" value={s} checked={size === s} onChange={() => { setSize(s); setError(''); }} />
               <span>{s}</span>
@@ -43,6 +42,7 @@ const ProductDisplay = ({ product }) => {
         </fieldset>
         <div className="product-display-actions">
           <button type="button" className="button marigold" disabled={!product.stock} onClick={add}>{product.stock ? 'Add to cart' : 'Sold out'}</button>
+          <Heart product={product} text />
           {inCart > 0 && <Link to="/cart">Go to cart ({inCart})</Link>}
         </div>
         <p role="alert" className="error">{error}</p>

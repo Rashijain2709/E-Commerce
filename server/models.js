@@ -1,12 +1,14 @@
 const { Schema, model } = require('mongoose');
-const { sizes, categories, payments, maxQuantity } = require('./config');
+const { sizes, freeSize, categories, payments, maxQuantity } = require('./config');
 
 // Prices are whole paise (₹1 = 100 paise), so totals never pick up rounding errors.
 const paise = { type: Number, required: true, min: 0, validate: Number.isInteger };
 // Demo data removes itself: MongoDB deletes a document once this time has passed.
 const expiresAt = { type: Date, index: { expireAfterSeconds: 0 } };
 const quantity = { type: Number, required: true, min: 1, max: maxQuantity, validate: Number.isInteger };
-const size = { type: String, enum: sizes, required: true };
+const size = { type: String, enum: [...sizes, freeSize], required: true };
+const text = (max) => ({ type: String, required: true, trim: true, maxlength: max });
+const address = { name: text(60), phone: text(20), line: text(200), city: text(60), state: text(60), pin: text(6) };
 
 const User = model('User', new Schema({
   name: { type: String, required: true, trim: true, maxlength: 60 },
@@ -15,6 +17,8 @@ const User = model('User', new Schema({
   role: { type: String, enum: ['customer', 'admin'], default: 'customer' },
   isDemo: { type: Boolean, default: false },
   cart: [{ _id: false, product: { type: Number, required: true }, size, quantity }],
+  wishlist: [Number], // product numbers, newest first
+  addresses: [{ _id: false, ...address }],
   expiresAt,
 }, { timestamps: true }));
 
@@ -27,6 +31,7 @@ const Product = model('Product', new Schema({
   price: paise,
   oldPrice: { type: Number, min: 0, validate: (v) => v == null || Number.isInteger(v) },
   stock: { type: Number, required: true, min: 0, validate: Number.isInteger },
+  sizes: { type: [{ type: String, enum: [...sizes, freeSize] }], default: () => [...sizes], validate: (v) => v.length > 0 },
   popular: { type: Boolean, default: false },
   active: { type: Boolean, default: true },
   rating: { type: Number, default: 0 },
@@ -43,13 +48,12 @@ const reviewSchema = new Schema({
 reviewSchema.index({ product: 1, user: 1 }, { unique: true });
 const Review = model('Review', reviewSchema);
 
-const text = (max) => ({ type: String, required: true, trim: true, maxlength: max });
 const orderSchema = new Schema({
   user: { type: Schema.Types.ObjectId, ref: 'User', index: true },
   checkoutId: { type: String, required: true }, // the same checkout can't create two orders
   // Copied from the product, so an old order keeps the price that was paid.
   items: [{ _id: false, product: Number, name: String, image: String, price: paise, size, quantity }],
-  address: { name: text(60), phone: text(20), line: text(200), city: text(60), state: text(60), pin: text(6) },
+  address,
   payment: { type: String, enum: payments, required: true },
   subtotal: paise, discount: paise, total: paise,
   promo: String,
@@ -65,4 +69,7 @@ const Subscriber = model('Subscriber', new Schema({
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
 }, { timestamps: true }));
 
-module.exports = { User, Product, Review, Order, Subscriber };
+// Remembers one-time changes to the data.
+const Setting = model('Setting', new Schema({ _id: String }));
+
+module.exports = { User, Product, Review, Order, Subscriber, Setting };

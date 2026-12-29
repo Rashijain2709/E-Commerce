@@ -24,7 +24,7 @@ router.get('/summary', wrap(async (req, res) => {
 
 router.get('/products', wrap(async (_req, res) => res.json(await Product.find().sort({ number: 1 }))));
 
-const FIELDS = ['name', 'description', 'category', 'image', 'price', 'oldPrice', 'stock', 'popular', 'active'];
+const FIELDS = ['name', 'description', 'category', 'image', 'price', 'oldPrice', 'stock', 'sizes', 'popular', 'active'];
 const pickFields = (body) => Object.fromEntries(FIELDS.filter((f) => Object.hasOwn(body, f)).map((f) => [f, body[f]]));
 
 router.post('/products', wrap(async (req, res) => {

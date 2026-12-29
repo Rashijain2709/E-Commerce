@@ -1,9 +1,9 @@
 import { useId, useState } from 'react';
 import './Filters.scss';
 
-export const PRICES = [['', '750', 'Up to ₹750'], ['', '1000', 'Up to ₹1,000'], ['', '1500', 'Up to ₹1,500'], ['', '2000', 'Up to ₹2,000'], ['2000', '', '₹2,000 and above']];
+export const PRICES = [['', '750', 'Up to ₹750'], ['', '1000', 'Up to ₹1,000'], ['', '1500', 'Up to ₹1,500'], ['', '2000', 'Up to ₹2,000'], ['2000', '4000', '₹2,000 to ₹4,000'], ['4000', '', '₹4,000 and above']];
 const SWATCHES = {
-  Black: '#1c1c1c', Blue: '#2f6fd0', Brown: '#7a4a2a', Green: '#3b7d4f', Grey: '#a3a6ad', Maroon: '#7a1f33', Navy: '#1d2a57', Orange: '#d9682b', Pink: '#f0a8bf', Purple: '#8d6a94', Red: '#c9302c', White: '#fff', Yellow: '#f2c230',
+  Beige: '#dcc9a3', Black: '#1c1c1c', Blue: '#2f6fd0', Brown: '#7a4a2a', Green: '#3b7d4f', Grey: '#a3a6ad', Maroon: '#7a1f33', Navy: '#1d2a57', Orange: '#d9682b', Pink: '#f0a8bf', Purple: '#8d6a94', Red: '#c9302c', White: '#fff', Yellow: '#f2c230',
 };
 
 const Group = ({ title, children }) => <fieldset className="filters-group"><legend>{title}</legend>{children}</fieldset>;

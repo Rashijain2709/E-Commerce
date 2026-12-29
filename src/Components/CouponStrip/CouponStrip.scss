@@ -1,0 +1,16 @@
+.coupon {
+  display: flex;
+  align-items: center;
+  gap: 16px 36px;
+  width: var(--page);
+  margin: 0 auto;
+  padding: 20px 28px;
+  border: 2px solid #d5d8e4;
+  border-radius: 14px;
+
+  &-code { padding: 14px 20px; border: 2px dashed var(--indigo); border-radius: 6px; background: var(--marigold); color: var(--indigo); font-size: 20px; font-weight: 700; }
+  > div { margin-right: auto; }
+  > div strong { font-size: clamp(21px, 2.4vw, 30px); line-height: 1.2; }
+  .button { background: #c22f17; &:hover { background: #9f2410; } &:disabled { background: #1c6b38; } }
+}
+@media (max-width: 700px) { .coupon { flex-wrap: wrap; padding: 18px; > div { flex: 1 0 100%; order: -1; } } }
