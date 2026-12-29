@@ -1,19 +1,14 @@
-import { Link } from "react-router-dom";
-import "./Item.scss";
+import { Link } from 'react-router-dom';
+import Price from '../Price/Price';
+import './Item.scss';
 
-const Item = (props) => {
-  return (
-    <div className="item">
-      <Link to={`/product/${props.id}`}>
-        <img onClick={window.scrollTo(0,0)} src={props.image} alt="" />
-      </Link>
-      <p>{props.name}</p>
-      <div className="item-prices">
-        <div className="item-price-new">${props.new_price}</div>
-        <div className="item-price-old">${props.old_price}</div>
-      </div>
-    </div>
-  );
-};
+const Item = ({ product }) => (
+  <Link className="item" to={`/product/${product.number}`}>
+    <span className="item-image"><img src={product.image} alt="" width="350" height="418" loading="lazy" /></span>
+    <span className="item-name">{product.name}</span>
+    <Price product={product} />
+    {product.stock === 0 && <span className="item-sold-out">Sold out</span>}
+  </Link>
+);
 
 export default Item;

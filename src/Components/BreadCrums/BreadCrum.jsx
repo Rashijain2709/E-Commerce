@@ -1,16 +1,16 @@
-import './BreadCrum.scss';
-import arrow_icon from '../../Assets/breadcrum_arrow.png';
+import { Link } from 'react-router-dom';
 
-const BreadCrum = (props) => {
-    const { product } = props;
+const CATEGORIES = { men: ['Men', '/mens'], women: ['Women', '/womens'], kid: ['Kids', '/kids'] };
+
+const BreadCrum = ({ product }) => {
+  const [name, path] = CATEGORIES[product.category];
   return (
-    <div className='breadCrum'>
-      HOME <img src={arrow_icon} alt="" />
-      SHOP <img src={arrow_icon} alt="" />
-      {product.category} <img src={arrow_icon} alt="" />
-      {product.name}
-    </div>
-  )
-}
+    <nav className="breadcrum" aria-label="Breadcrumb">
+      <Link to="/">Home</Link> /{' '}
+      <Link to={path}>{name}</Link> /{' '}
+      <span>{product.name}</span>
+    </nav>
+  );
+};
 
 export default BreadCrum;

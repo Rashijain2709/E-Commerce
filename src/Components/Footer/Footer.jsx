@@ -1,42 +1,23 @@
-import './Footer.scss'
-import footer_logo from '../../Assets/logo_big.png';
-import instagram_icon from '../../Assets/instagram_icon.png';
-import pintester_icon from '../../Assets/pintester_icon.png';
-import whatsapp_icon from '../../Assets/whatsapp_icon.png';
+import { Link } from 'react-router-dom';
+import Logo from '../Logo/Logo';
+import './Footer.scss';
 
-
-
-const Footer = () => {
-  return (
-    <div className='footer'>
-        <div className="footer-logo">
-            <img src={footer_logo} alt="" />
-            <p>SHOPPER</p>
-        </div>
-        <ul className="footer-links">
-            <li>Company</li>
-            <li>Products</li>
-            <li>Offices</li>
-            <li>About</li>
-            <li>Contact</li>
-        </ul>
-        <div className='footer-social-icon'>
-            <div className="footer-icons-container">
-                <img src={instagram_icon} alt="" />
-            </div>
-            <div className="footer-icons-container">
-                <img src={pintester_icon} alt="" />
-            </div>
-            <div className="footer-icons-container">
-                <img src={whatsapp_icon} alt="" />
-            </div>
-        </div>
-        <div className="footer-copyright">
-            <hr />
-            <p>Copyright @ 2025 - All Right Reserved.</p>
-        </div>
+const Footer = () => (
+  <footer className="footer">
+    <div>
+      <Logo />
+      <nav aria-label="Footer">
+        <Link to="/womens">Women</Link>
+        <Link to="/mens">Men</Link>
+        <Link to="/kids">Kids</Link>
+        <Link to="/orders">My orders</Link>
+      </nav>
+      <p>
+        A portfolio project by <a href="https://rashi-jain-portfolio.vercel.app/">Rashi Jain</a>. Nothing here is really sold.{' '}
+        <a href="https://github.com/Rashijain2709/E-Commerce">View the code</a>
+      </p>
     </div>
-  )
-}
+  </footer>
+);
 
-export default Footer
+export default Footer;

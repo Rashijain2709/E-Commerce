@@ -1,66 +1,55 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { MAX_QUANTITY, useShop } from '../../Context/ShopContext';
+import Price from '../Price/Price';
+import Stars from '../Stars/Stars';
 import './ProductDisplay.scss';
-import star_icon from '../../Assets/star_icon.png';
-import star_dull_icon from '../../Assets/star_dull_icon.png';
-import { useContext } from 'react';
-import { ShopContext } from '../../Context/ShopContext';
 
-const ProductDisplay = (props) => {
-    const { product } = props;
-    const { addToCart } = useContext(ShopContext);
-    return (
-        <div className='product-display'>
-            <div className='product-display-left'>
-                <div className='product-display-img-list'>
-                    <img src={product.image} alt="" />
-                    <img src={product.image} alt="" />
-                    <img src={product.image} alt="" />
-                    <img src={product.image} alt="" />
-                </div>
-                <div className="product-display-img">
-                    <img className='product-display-main-img' src={product.image} alt="" />
-                </div>
-            </div>
-            <div className='product-display-right'>
-                <h1>{product.name}</h1>
-                <div className="product-display-right-stars">
-                    <img src={star_icon} alt="" />
-                    <img src={star_icon} alt="" />
-                    <img src={star_icon} alt="" />
-                    <img src={star_icon} alt="" />
-                    <img src={star_dull_icon} alt="" />
-                    <p>(127)</p>
-                </div>
-                <div className="product-display-right-prices">
-                    <div className='product-display-right-price-old'>
-                        ${product.old_price}
-                    </div>
-                    <div className='product-display-right-price-new'>
-                        ${product.new_price}
-                    </div>
-                </div>
-                <div className="product-display-right-description">
-                    A lightweight, usually knitted, pullover shirt, close-fitting and with a round neckline and short sleeves, worn as an undershirt or outer garment.
-                </div>
-                <div className="product-display-right-size">
-                    <h1>Select Size</h1>
-                    <div className="product-display-right-sizes">
-                        <div>S</div>
-                        <div>M</div>
-                        <div>L</div>
-                        <div>XL</div>
-                        <div>XXL</div>
-                    </div>
-                </div>
-                <button onClick={()=>{addToCart(product.id)}}>ADD TO CART</button>
-                <p className="product-display-right-category">
-                    <span>Category :</span>Women, T-Shirt, Crop Top
-                </p>
-                <p className="product-display-right-category">
-                    <span>Tags :</span>Modern, Latest
-                </p>
-            </div>
+const SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
+
+const ProductDisplay = ({ product }) => {
+  const { addToCart, cart, say } = useShop();
+  const [size, setSize] = useState(null);
+  const [error, setError] = useState('');
+  const inCart = cart.filter((l) => l.product === product.number).reduce((sum, l) => sum + l.quantity, 0);
+
+  const add = () => {
+    if (!size) return setError('Please choose a size first');
+    const line = cart.find((l) => l.product === product.number && l.size === size);
+    if (inCart >= product.stock || line?.quantity >= MAX_QUANTITY) return setError('You already have all we can offer in your cart');
+    setError('');
+    addToCart({ product: product.number, size, quantity: 1 });
+    return say(`${product.name}, size ${size}, is in your cart`);
+  };
+
+  return (
+    <section className="product-display">
+      <img className="product-display-image" src={product.image} alt={product.name} width="350" height="418" />
+      <div className="product-display-info">
+        <h1>{product.name}</h1>
+        <p className="product-display-rating">
+          {product.reviewCount ? <><Stars rating={product.rating} /> {product.rating} ({product.reviewCount})</> : 'No reviews yet'}
+        </p>
+        <div className="product-display-price"><Price product={product} /><p className="quiet">Includes all taxes. Free delivery.</p></div>
+        <p>{product.description}</p>
+        <fieldset>
+          <legend>Choose a size</legend>
+          {SIZES.map((s) => (
+            <label key={s}>
+              <input type="radio" name="size" value={s} checked={size === s} onChange={() => { setSize(s); setError(''); }} />
+              <span>{s}</span>
+            </label>
+          ))}
+        </fieldset>
+        <div className="product-display-actions">
+          <button type="button" className="button marigold" disabled={!product.stock} onClick={add}>{product.stock ? 'Add to cart' : 'Sold out'}</button>
+          {inCart > 0 && <Link to="/cart">Go to cart ({inCart})</Link>}
         </div>
-    )
-}
+        <p role="alert" className="error">{error}</p>
+        {product.stock > 0 && product.stock <= 5 && <p>Only {product.stock} left</p>}
+      </div>
+    </section>
+  );
+};
 
 export default ProductDisplay;

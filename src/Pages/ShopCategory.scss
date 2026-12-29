@@ -1,0 +1,11 @@
+.shop-category {
+  display: grid;
+  gap: 24px;
+  width: var(--page);
+  margin: 32px auto 0;
+
+  &-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+  &-bar p { margin-right: auto; }
+  &-bar label { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+  > .button { justify-self: center; margin-top: 24px; }
+}

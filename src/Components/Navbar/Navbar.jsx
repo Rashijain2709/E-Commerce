@@ -1,54 +1,45 @@
-import './Navbar.scss'
-import logo from '../../Assets/logo.png'
-import cart_icon from '../../Assets/cart_icon.png'
-import { useContext, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { ShopContext } from '../../Context/ShopContext'
-import nav_dropdown from '../../Assets/nav_dropdown.png'
+import { useState } from 'react';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { useShop } from '../../Context/ShopContext';
+import Logo from '../Logo/Logo';
+import './Navbar.scss';
+
+const LINKS = [['/', 'Home'], ['/womens', 'Women'], ['/mens', 'Men'], ['/kids', 'Kids'], ['/search', 'All']];
 
 const Navbar = () => {
+  const { user, cartCount, logout } = useShop();
+  const [text, setText] = useState('');
+  const navigate = useNavigate();
 
-    const [menu, setMenu] = useState("shop");
-    const { getTotalCartItems } = useContext(ShopContext);
-    const menuRef = useRef();
+  const search = (e) => {
+    e.preventDefault();
+    if (text.trim()) navigate(`/search?q=${encodeURIComponent(text.trim())}`);
+  };
 
-    const dropdown_toggle = (e) => {
-        menuRef.current.classList.toggle('nav-menu-visible');
-        e.target.classList.toggle('open');
-    }
+  return (
+    <header className="navbar">
+      <Link className="nav-logo" to="/"><Logo /></Link>
+      <form role="search" onSubmit={search}>
+        <input type="search" aria-label="Search products" placeholder="Search jackets, tops, hoodies" maxLength="60" value={text} onChange={(e) => setText(e.target.value)} />
+        <button className="button">Search</button>
+      </form>
+      <div className="nav-account">
+        {user ? (
+          <>
+            {user.role === 'admin' ? <NavLink to="/admin">Admin</NavLink> : <NavLink to="/orders">My orders</NavLink>}
+            <button type="button" className="link" onClick={() => { logout(); navigate('/'); }}>Log out</button>
+          </>
+        ) : <NavLink to="/login">Log in</NavLink>}
+        <Link className="nav-cart" to="/cart" aria-label={`Cart, ${cartCount} items`}>
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 8h16l-1 13H5zM8 10V7a4 4 0 0 1 8 0v3" /></svg>
+          <span>{cartCount}</span>
+        </Link>
+      </div>
+      <nav aria-label="Main">
+        {LINKS.map(([to, name]) => <NavLink key={to} to={to} end>{name}</NavLink>)}
+      </nav>
+    </header>
+  );
+};
 
-    return (
-        <div className='navbar'>
-            <div className="nav-logo">
-                <img src={logo} alt="" />
-                <p>SHOPPER</p>
-            </div>
-            <img className='nav-dropdown' onClick={dropdown_toggle} src={nav_dropdown} alt="" />
-            <ul ref={menuRef} className="nav-menu">
-                <li onClick={() => { setMenu("shop") }}>
-                    <Link style={{textDecoration: "none"}} to="/">Shop</Link>
-                    {menu === "shop" ? <hr /> : <></>}
-                </li>
-                <li onClick={() => { setMenu("mens") }}>
-                    <Link style={{textDecoration: "none"}} to="/mens">Men</Link>
-                    {menu === "mens" ? <hr /> : <></>}
-                </li>
-                <li onClick={() => { setMenu("womens") }}>
-                    <Link style={{textDecoration: "none"}} to="/womens">Women</Link>
-                    {menu === "womens" ? <hr /> : <></>}
-                </li>
-                <li onClick={() => { setMenu("kids") }}>
-                    <Link style={{textDecoration: "none"}} to="/kids">Kids</Link>
-                    {menu === "kids" ? <hr /> : <></>}
-                </li>
-            </ul>
-            <div className="nav-login-cart">
-                <Link to="/login"><button>Login</button></Link>
-                <Link to="/cart"><img src={cart_icon} alt="" /></Link>
-                <div className="nav-cart-count">{getTotalCartItems()}</div>
-            </div>
-        </div>
-    )
-}
-
-export default Navbar
+export default Navbar;

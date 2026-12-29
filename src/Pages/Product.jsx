@@ -1,23 +1,25 @@
-import { useContext } from "react";
-import { ShopContext } from '../Context/ShopContext';
-import { useParams } from "react-router-dom";
-import BreadCrum from "../Components/BreadCrums/BreadCrum";
-import ProductDisplay from "../Components/ProductDisplay/ProductDisplay";
-import DescriptionBox from "../Components/DescriptionBox/DescriptionBox";
-import RelatedProduct from "../Components/RelatedProducts/RelatedProduct";
+import { useParams } from 'react-router-dom';
+import BreadCrum from '../Components/BreadCrums/BreadCrum';
+import DescriptionBox from '../Components/DescriptionBox/DescriptionBox';
+import ProductDisplay from '../Components/ProductDisplay/ProductDisplay';
+import ProductGrid from '../Components/ProductGrid/ProductGrid';
+import useLoad from '../useLoad';
+import NotFound from './NotFound';
 
 const Product = () => {
-  const {all_product} = useContext(ShopContext);
-  const {productID} = useParams();
-  const product = all_product.find((e)=> e.id === Number(productID));
+  const { productID } = useParams();
+  const { data, error, loading, reload } = useLoad(`/products/${encodeURIComponent(productID)}`);
+  if (loading) return <p className="message">Loading…</p>;
+  if (error?.status === 404) return <NotFound what="product" />;
+  if (error) return <p className="message error">{error.message}</p>;
   return (
-    <div>
-      <BreadCrum product={product} />
-      <ProductDisplay product={product} />
-      <DescriptionBox />
-      <RelatedProduct />
+    <div key={data.product.number}>
+      <BreadCrum product={data.product} />
+      <ProductDisplay product={data.product} />
+      <DescriptionBox product={data.product} onReviewed={reload} />
+      <ProductGrid title="Related products" products={data.related} />
     </div>
-  )
-}
+  );
+};
 
-export default Product
+export default Product;

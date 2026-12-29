@@ -1,0 +1,202 @@
+process.env.NODE_ENV = 'test';
+process.env.JWT_SECRET = 'test-secret';
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const mongoose = require('mongoose');
+const jwt = require('jsonwebtoken');
+const { MongoMemoryServer } = require('mongodb-memory-server');
+
+let mongo, server, base, User, Product, Order;
+const address = { name: 'Test Person', phone: '+91 98000 00000', line: '1 Test Road', city: 'Pune', state: 'Maharashtra', pin: '411001' };
+
+const call = async (method, path, { token, body } = {}) => {
+  const res = await fetch(base + path, {
+    method, headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) },
+    body: body && JSON.stringify(body),
+  });
+  return { status: res.status, data: await res.json() };
+};
+let n = 0;
+const signUp = async () => {
+  const email = `person${(n += 1)}@test.example`;
+  const { data } = await call('POST', '/auth/register', { body: { name: 'Person', email, password: 'long-enough' } });
+  return { token: data.token, email };
+};
+const makeAdmin = async () => {
+  const { token, email } = await signUp();
+  await User.updateOne({ email }, { role: 'admin' });
+  return token;
+};
+const demo = async (role) => (await call('POST', '/auth/demo', { body: { role } })).data.token;
+const order = async (token, items, extra = {}) => {
+  const { data } = await call('POST', '/cart/price', { body: { items, promo: extra.promo } });
+  return call('POST', '/orders', { token, body: { checkoutId: `checkout-${(n += 1)}`, items, address, payment: 'cod', expectedTotal: data.total, ...extra } });
+};
+const stockOf = async (number) => (await Product.findOne({ number })).stock;
+
+before(async () => {
+  mongo = await MongoMemoryServer.create();
+  process.env.MONGO_URI = mongo.getUri('shop-test');
+  ({ User, Product, Order } = require('../models'));
+  const app = require('../app');
+  await require('../db')();
+  await require('../seedData')();
+  await new Promise((done) => { server = app.listen(0, done); });
+  base = `http://127.0.0.1:${server.address().port}/api`;
+});
+after(async () => { server.closeAllConnections(); server.close(); await mongoose.disconnect(); await mongo.stop(); });
+
+test('seeding twice adds nothing the second time', async () => {
+  assert.deepEqual(await require('../seedData')(), {});
+  assert.equal(await Product.countDocuments(), 36);
+});
+
+test('products can be filtered, searched, sorted and paged', async () => {
+  const women = (await call('GET', '/products?category=women&limit=5&page=3')).data;
+  assert.equal(women.total, 12); assert.equal(women.pages, 3); assert.equal(women.items.length, 2);
+  const found = (await call('GET', '/products?search=jacket%20navy')).data.items;
+  assert.ok(found.length > 1 && found.every((p) => /navy/i.test(p.name) && /jacket/i.test(p.name)));
+  const prices = (await call('GET', '/products?sort=price-low&limit=48')).data.items.map((p) => p.price);
+  assert.deepEqual(prices, [...prices].sort((a, b) => a - b));
+  const cheap = (await call('GET', '/products?max=750&limit=48')).data.items;
+  assert.ok(cheap.length && cheap.every((p) => p.price <= 75000));
+  assert.equal((await call('GET', '/products?search=.*')).data.total, 0);
+  assert.equal((await call('GET', '/products?category[$ne]=men&sort=constructor')).status, 200);
+  const one = (await call('GET', '/products/3')).data;
+  assert.equal(one.product.number, 3); assert.equal(one.related.length, 4);
+  assert.ok(one.related.every((p) => p.category === 'women' && p.number !== 3));
+  assert.equal((await call('GET', '/products/9999')).status, 404);
+  assert.equal((await call('GET', '/products/abc')).status, 404);
+  const featured = (await call('GET', '/products/featured')).data;
+  assert.equal(featured.popular.length, 4); assert.equal(featured.latest[0].number, 1);
+});
+
+test('accounts: sign up, log in and refuse bad details', async () => {
+  const { email, token } = await signUp();
+  assert.equal((await call('GET', '/auth/me', { token })).data.email, email);
+  const login = await call('POST', '/auth/login', { body: { email: email.toUpperCase(), password: 'long-enough' } });
+  assert.equal(login.status, 200);
+  assert.ok(!JSON.stringify(login.data).includes('$2'));
+  assert.equal((await call('POST', '/auth/login', { body: { email, password: 'wrong' } })).status, 401);
+  assert.equal((await call('POST', '/auth/login', { body: { email: { $ne: null }, password: { $ne: null } } })).status, 400);
+  assert.equal((await call('POST', '/auth/register', { body: { name: 'A', email, password: 'long-enough' } })).status, 409);
+  assert.equal((await call('POST', '/auth/register', { body: { name: 'A', email: 'new@test.example', password: 'short' } })).status, 400);
+  const sneaky = await call('POST', '/auth/register', { body: { name: 'A', email: 'sneaky@test.example', password: 'long-enough', role: 'admin' } });
+  assert.equal(sneaky.data.user.role, 'customer');
+  assert.equal((await call('GET', '/auth/me', { token: jwt.sign({ id: 'x' }, 'other') })).status, 401);
+  assert.equal((await call('GET', '/orders')).status, 401);
+});
+
+test('the cart is saved to the account and repeated lines are joined', async () => {
+  const { token } = await signUp();
+  const items = [{ product: 1, size: 'M', quantity: 2 }, { product: 1, size: 'M', quantity: 1 }, { product: 1, size: 'L', quantity: 1 }];
+  await call('PUT', '/cart', { token, body: { items } });
+  assert.deepEqual((await call('GET', '/cart', { token })).data, [{ product: 1, size: 'M', quantity: 3 }, { product: 1, size: 'L', quantity: 1 }]);
+  for (const bad of [[{ product: 1, size: 'XS', quantity: 1 }], [{ product: 1, size: 'M', quantity: -5 }], [{ product: 1, size: 'M', quantity: 1.5 }], 'x', [null]]) {
+    assert.equal((await call('PUT', '/cart', { token, body: { items: bad } })).status, 400);
+  }
+});
+
+test('an order uses the shop price, takes stock and empties the cart', async () => {
+  const { token } = await signUp();
+  const stock = await stockOf(2);
+  await call('PUT', '/cart', { token, body: { items: [{ product: 2, size: 'M', quantity: 2 }] } });
+  const res = await order(token, [{ product: 2, size: 'M', quantity: 2, price: 1 }], { promo: 'welcome10' });
+  assert.equal(res.status, 201);
+  assert.equal(res.data.subtotal, 139800); assert.equal(res.data.discount, 14000); assert.equal(res.data.total, 125800);
+  assert.equal(await stockOf(2), stock - 2);
+  assert.deepEqual((await call('GET', '/cart', { token })).data, []);
+  assert.equal((await order(token, [{ product: 2, size: 'M', quantity: 1 }], { expectedTotal: 1 })).status, 409);
+  assert.equal((await order(token, [{ product: 2, size: 'M', quantity: 1 }], { address: { ...address, city: '' } })).status, 400);
+  for (const wrong of [{ pin: '011001' }, { pin: '4110' }, { phone: '12345 67890' }, { state: 'Texas' }]) {
+    assert.equal((await order(token, [{ product: 2, size: 'M', quantity: 1 }], { address: { ...address, ...wrong } })).status, 400);
+  }
+  assert.equal(res.data.address.phone, '+91 9800000000');
+  assert.equal((await order(token, [])).status, 400);
+  assert.equal(await stockOf(2), stock - 2);
+});
+
+test('sending the same checkout many times makes one order', async () => {
+  const { token } = await signUp();
+  const stock = await stockOf(6);
+  const items = [{ product: 6, size: 'S', quantity: 1 }];
+  const results = await Promise.all(Array.from({ length: 5 }, () => order(token, items, { checkoutId: 'same-checkout' })));
+  assert.equal(new Set(results.map((r) => r.data._id)).size, 1);
+  assert.equal(await stockOf(6), stock - 1);
+});
+
+test('the last item is sold once, and a failed order gives stock back', async () => {
+  await Product.updateOne({ number: 7 }, { stock: 1 });
+  const people = await Promise.all([signUp(), signUp(), signUp()]);
+  const before8 = await stockOf(8);
+  const results = await Promise.all(people.map((p) => order(p.token, [{ product: 8, size: 'M', quantity: 1 }, { product: 7, size: 'M', quantity: 1 }])));
+  assert.deepEqual(results.map((r) => r.status).sort(), [201, 409, 409]);
+  assert.equal(await stockOf(7), 0);
+  assert.equal(await stockOf(8), before8 - 1);
+});
+
+test('orders are private and can be cancelled once', async () => {
+  const [a, b] = [await signUp(), await signUp()];
+  const stock = await stockOf(10);
+  const id = (await order(a.token, [{ product: 10, size: 'M', quantity: 3 }])).data._id;
+  assert.equal((await call('GET', `/orders/${id}`, { token: b.token })).status, 404);
+  assert.equal((await call('POST', `/orders/${id}/cancel`, { token: b.token })).status, 404);
+  assert.equal((await call('GET', '/orders', { token: b.token })).data.length, 0);
+  const tries = await Promise.all([1, 2, 3].map(() => call('POST', `/orders/${id}/cancel`, { token: a.token })));
+  assert.deepEqual(tries.map((r) => r.status).sort(), [200, 409, 409]);
+  assert.equal(await stockOf(10), stock);
+});
+
+test('the admin moves an order forward, then the customer can review it', async () => {
+  const [admin, buyer, other] = [await makeAdmin(), await signUp(), await signUp()];
+  const id = (await order(buyer.token, [{ product: 12, size: 'M', quantity: 1 }])).data._id;
+  const review = (token, body) => call('POST', '/products/12/reviews', { token, body });
+  assert.equal((await review(buyer.token, { rating: 5, text: 'Lovely' })).status, 403);
+  const move = (status) => call('PATCH', `/admin/orders/${id}`, { token: admin, body: { status } });
+  assert.equal((await move('delivered')).status, 409);
+  assert.equal((await move('shipped')).status, 200);
+  assert.equal((await move('cancelled')).status, 409);
+  assert.equal((await move('delivered')).status, 200);
+  assert.equal((await review(buyer.token, { rating: 9, text: 'Lovely' })).status, 400);
+  assert.equal((await review(buyer.token, { rating: 5, text: 'Lovely' })).status, 201);
+  assert.equal((await review(buyer.token, { rating: 3, text: 'Changed my mind' })).status, 201);
+  assert.equal((await review(other.token, { rating: 1, text: 'Never bought it' })).status, 403);
+  const { product } = (await call('GET', '/products/12')).data;
+  assert.equal(product.rating, 3); assert.equal(product.reviewCount, 1);
+});
+
+test('the admin can add, edit and hide products; customers cannot', async () => {
+  const admin = await makeAdmin();
+  const { token } = await signUp();
+  const body = { name: 'New Shirt', description: 'A shirt', category: 'men', image: '/products/13.png', price: 2000, stock: 5 };
+  assert.equal((await call('POST', '/admin/products', { token, body })).status, 403);
+  const made = await call('POST', '/admin/products', { token: admin, body });
+  assert.equal(made.status, 201); assert.equal(made.data.number, 37);
+  assert.equal((await call('POST', '/admin/products', { token: admin, body: { ...body, price: -1 } })).status, 400);
+  assert.equal((await call('POST', '/admin/products', { token: admin, body: { ...body, image: 'javascript:alert(1)' } })).status, 400);
+  assert.equal((await call('PATCH', '/admin/products/37', { token: admin, body: { active: false, number: 1 } })).data.number, 37);
+  assert.equal((await call('GET', '/products/37')).status, 404);
+  assert.equal((await call('GET', '/admin/summary', { token: admin })).status, 200);
+});
+
+test('demo visitors: read-only admin sees only made-up orders; demo orders leave stock alone', async () => {
+  const [admin, shopper] = [await demo('admin'), await demo('customer')];
+  const orders = (await call('GET', '/admin/orders', { token: admin })).data;
+  assert.equal(orders.length, 4); assert.ok(orders.every((o) => o.isSample));
+  assert.equal((await call('PATCH', '/admin/products/1', { token: admin, body: { price: 1 } })).status, 403);
+  assert.equal((await call('PATCH', `/admin/orders/${orders[0]._id}`, { token: admin, body: { status: 'shipped' } })).status, 403);
+  assert.equal((await call('GET', '/admin/orders', { token: shopper })).status, 403);
+  const stock = await stockOf(20);
+  const made = await order(shopper, [{ product: 20, size: 'M', quantity: 1 }]);
+  assert.equal(made.status, 201); assert.ok(made.data.expiresAt);
+  await call('POST', `/orders/${made.data._id}/cancel`, { token: shopper });
+  assert.equal(await stockOf(20), stock);
+  assert.equal((await call('GET', '/orders', { token: await demo('customer') })).data.length, 0);
+});
+
+test('newsletter and unknown pages', async () => {
+  assert.equal((await call('POST', '/newsletter', { body: { email: 'a@b.example' } })).status, 201);
+  assert.equal((await call('POST', '/newsletter', { body: { email: 'nope' } })).status, 400);
+  assert.equal((await call('GET', '/nothing')).status, 404);
+  assert.deepEqual((await call('GET', '/health')).data, { ok: true });
+});

@@ -1,37 +1,63 @@
-
-import './App.css';
+import { useEffect } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Navbar from './Components/Navbar/Navbar';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import Footer from './Components/Footer/Footer';
 import Shop from './Pages/Shop';
 import ShopCategory from './Pages/ShopCategory';
 import Product from './Pages/Product';
 import Cart from './Pages/Cart';
+import Checkout from './Pages/Checkout';
 import LoginSignup from './Pages/LoginSignup';
-import Footer from './Components/Footer/Footer';
-import men_banner from './Assets/banner_mens.png';
-import women_banner from './Assets/banner_women.png';
-import kid_banner from './Assets/banner_kids.png';
+import Orders from './Pages/Orders';
+import Order from './Pages/Order';
+import Admin from './Pages/Admin';
+import NotFound from './Pages/NotFound';
+import { useShop } from './Context/ShopContext';
 
-function App() {
+/** Sends visitors to the login page, and brings them back afterwards. */
+const Private = ({ admin, children }) => {
+  const { user, ready } = useShop();
+  const { pathname } = useLocation();
+  if (!ready) return <p className="message">Loading…</p>;
+  if (!user) return <Navigate to={`/login?next=${encodeURIComponent(pathname)}`} replace />;
+  if (admin && user.role !== 'admin') return <Navigate to="/" replace />;
+  return children;
+};
+
+const App = () => {
+  const { pathname } = useLocation();
+  const { notice, user } = useShop();
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+
   return (
-    <div>
-      <BrowserRouter>
-        <Navbar />
+    <>
+      {user?.isDemo && (
+        <p className="demo-bar">
+          {user.role === 'admin' ? 'You are looking around as the demo admin. Changes are not saved.' : 'You are using a demo account. It deletes itself after 24 hours.'}
+        </p>
+      )}
+      <Navbar />
+      <main>
         <Routes>
-          <Route path='/' element={<Shop />} />
-          <Route path='/mens' element={<ShopCategory banner={men_banner} category="men" />} />
-          <Route path='/womens' element={<ShopCategory banner={women_banner} category="women" />} />
-          <Route path='/kids' element={<ShopCategory banner={kid_banner} category="kid" />} />
-          <Route path='/product' element={<Product />}>
-            <Route path=':productID' element={<Product />} />
-          </Route>
-          <Route path='/cart' element={<Cart />} />
-          <Route path='/login' element={<LoginSignup />} />
+          <Route path="/" element={<Shop />} />
+          <Route path="/mens" element={<ShopCategory key="men" category="men" title="Men" />} />
+          <Route path="/womens" element={<ShopCategory key="women" category="women" title="Women" />} />
+          <Route path="/kids" element={<ShopCategory key="kid" category="kid" title="Kids" />} />
+          <Route path="/search" element={<ShopCategory key="search" title="All products" />} />
+          <Route path="/product/:productID" element={<Product />} />
+          <Route path="/cart" element={<Cart />} />
+          <Route path="/login" element={<LoginSignup />} />
+          <Route path="/checkout" element={<Private><Checkout /></Private>} />
+          <Route path="/orders" element={<Private><Orders /></Private>} />
+          <Route path="/orders/:id" element={<Private><Order /></Private>} />
+          <Route path="/admin" element={<Private admin><Admin /></Private>} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
-        <Footer />
-      </BrowserRouter>
-    </div>
+      </main>
+      <Footer />
+      <div className="notice" role="status">{notice && <p>{notice}</p>}</div>
+    </>
   );
-}
+};
 
 export default App;

@@ -1,0 +1,11 @@
+.product-section {
+  width: var(--page);
+  margin: 0 auto 72px;
+  &-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+}
+
+.product-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 36px 20px; }
+.product-placeholder { aspect-ratio: 350 / 500; background: #eceef6; }
+
+@media (max-width: 900px) { .product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 12px; } }

@@ -1,217 +1,39 @@
 .navbar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px 40px;
+  width: var(--page);
+  margin: auto;
+  padding-top: 16px;
+
+  .nav-logo { color: var(--indigo); text-decoration: none; }
+  form { display: flex; max-width: 560px; }
+  form input { border-right: 0; border-radius: 4px 0 0 4px; }
+  form .button { padding: 10px 20px; border-radius: 0 4px 4px 0; }
+  .nav-account { display: flex; align-items: center; gap: 20px; white-space: nowrap; a { color: inherit; } }
+  .nav-cart {
     display: flex;
-    justify-content: space-around;
-    padding: 16px;
-    box-shadow: 0 1px 3px -2px black;
     align-items: center;
-
-    .nav-logo {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-
-        p {
-            color: #171717;
-            font-size: 38px;
-            font-weight: 600;
-        }
-    }
-
-    .nav-dropdown {
-        display: none;
-    }
-
-    .nav-menu {
-        display: flex;
-        align-items: center;
-        gap: 50px;
-        list-style: none;
-        font-size: 20px;
-        font-weight: 500;
-        color: #626262;
-
-        li {
-            gap: 3px;
-            display: flex;
-            align-items: center;
-            flex-direction: column;
-            justify-content: center;
-            cursor: pointer;
-
-            hr {
-                border: none;
-                border-radius: 10px;
-                width: 80%;
-                height: 3px;
-                background-color: #FF4141;
-            }
-        }
-    }
-
-    .nav-login-cart {
-        display: flex;
-        align-items: center;
-        gap: 45px;
-
-        button {
-            width: 157px;
-            height: 58px;
-            outline: none;
-            border: 1px solid #7a7a7a;
-            border-radius: 75px;
-            color: #515151;
-            font-size: 20px;
-            font-weight: 500;
-            background: white;
-            cursor: pointer;
-
-            &:active {
-                background: #f3f3f3;
-            }
-        }
-
-        .nav-cart-count {
-            width: 22px;
-            height: 22px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 50%;
-            font-size: 14px;
-            margin-top: -35px;
-            margin-left: -55px;
-            color: white;
-            background: red;
-        }
-    }
+    gap: 6px;
+    text-decoration: none;
+    span { min-width: 24px; padding: 0 7px; border-radius: 12px; background: var(--marigold); color: var(--indigo); font-weight: 700; line-height: 24px; text-align: center; }
+  }
+  nav { grid-column: 1 / -1; display: flex; gap: 32px; }
+  nav a { padding: 6px 0 10px; border-bottom: 4px solid transparent; color: inherit; font-weight: 500; text-decoration: none; }
+  nav a:hover { border-color: #c9cde0; }
+  nav a.active { border-color: var(--marigold); }
 }
 
-@media(max-width:1280px) {
-
-    .navbar {
-        padding: 12px 50px;
-    
-        .nav-logo {
-            img {
-                width: 40px;
-            }
-    
-            p {
-                font-size: 25px;
-            }
-        }
-    
-        .nav-menu {
-            gap: 30px;
-            font-size: 16px;
-        }
-    
-        .nav-login-cart {
-            gap: 30px;
-    
-            button {
-                width: 120px;
-                height: 45px;
-                font-size: 16px;
-            }
-    
-            .nav-cart-count {
-                font-size: 12px;
-                margin-left: -40px;
-            }
-        }
-    }
-}
-
-@media(max-width:1024px) {
-
-    .navbar {
-        padding: 12px 30px;
-    
-        .nav-logo {
-            img {
-                width: 35px;
-            }
-    
-            p {
-                font-size: 20px;
-            }
-        }
-    
-        .nav-menu {
-            gap: 25px;
-            font-size: 14px;
-        }
-    
-        .nav-login-cart {
-            img {
-                width: 30px;
-            }
-    
-            button {
-                width: 80px;
-                height: 35px;
-                font-size: 14px;
-            }
-    
-            .nav-cart-count {
-                width: 18px;
-                height: 18px;
-                margin-top: -30px;
-            }
-        }
-    }
-}
-
-@media(max-width:800px) {
-
-    .navbar {
-        padding: 10px 0px;
-
-        .nav-dropdown {
-            display: block;
-            width: 30px;
-            rotate: -90deg;
-            transition: 0.5s;
-        }
-        
-        .open {
-            transform: rotate(90deg);
-        }
-    
-        .nav-menu {
-            display: none;
-            position: absolute;
-            height: 80px;
-            width: 100%;
-            background: white;
-            top: 50px;
-            justify-content: center;
-        }
-
-        .nav-menu-visible {
-            display: flex;
-        }
-    }
-}
-
-@media(max-width:500px) {
-
-    .navbar {
-        padding: 8px 0px;
-        gap: 0;
-
-        .nav-logo {
-            transform: scale(0.8);
-        }
-    
-        .nav-menu {
-            height: 70px;
-            top: 50px;
-        }
-
-        .nav-login-cart {
-            transform: scale(0.8);
-        }
-    }
+@media (max-width: 760px) {
+  .navbar {
+    grid-template-columns: auto auto;
+    justify-content: space-between;
+    gap: 12px;
+    form { grid-area: 2 / 1 / auto / -1; max-width: none; }
+    nav { justify-content: space-between; gap: 8px; }
+    .nav-account { justify-self: end; gap: 12px; font-size: 15px; }
+    .logo { font-size: 21px; }
+    .logo img { display: none; }
+  }
 }

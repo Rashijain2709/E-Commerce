@@ -1,75 +1,66 @@
-import { useContext } from "react";
-import "./CartItems.scss";
-import { ShopContext } from "../../Context/ShopContext";
-import remove_icon from "../../Assets/cart_cross_icon.png";
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { money } from '../../api';
+import { MAX_QUANTITY, useShop } from '../../Context/ShopContext';
+import useCartPrice from '../../useCartPrice';
+import OrderSummary from '../OrderSummary/OrderSummary';
+import './CartItems.scss';
 
 const CartItems = () => {
-  const { all_product, cartItems, removeFromCart, getTotalCartAmount } = useContext(ShopContext);
+  const { cart, setQuantity, removeFromCart, setPromo } = useShop();
+  const { priced, error } = useCartPrice();
+  const [code, setCode] = useState('');
+
+  if (!cart.length) return <div className="message"><h1>Your cart is empty</h1><Link className="button" to="/search">See all products</Link></div>;
+  if (error) return <p className="message error">{error.message}</p>;
+  if (!priced) return <p className="message">Loading your cart…</p>;
+
+  // Quantities come from the cart itself, so the buttons react at once.
+  const items = priced.items.map((i) => ({ ...i, quantity: cart.find((l) => l.product === i.product && l.size === i.size)?.quantity })).filter((i) => i.quantity);
+  const wanted = (number) => cart.filter((l) => l.product === number).reduce((sum, l) => sum + l.quantity, 0);
+  const tooMany = items.some((i) => wanted(i.product) > i.stock);
+  const gone = cart.filter((l) => !priced.items.some((i) => i.product === l.product));
+
   return (
     <div className="cartitems">
-      <div className="cartitems-format-main">
-        <p>Products</p>
-        <p>Title</p>
-        <p>Price</p>
-        <p>Quantity</p>
-        <p>Total</p>
-        <p>Remove</p>
-      </div>
-      <hr />
-      {all_product.map((e) => {
-        if (cartItems[e.id] > 0) {
-          return (
-            <div>
-              <div className="cartitems-format cartitems-format-main">
-                <img className="cartitems-product-icon" src={e.image} alt="" />
-                <p>{e.name}</p>
-                <p>${e.new_price}</p>
-                <button className="cartitems-quantity">
-                  {cartItems[e.id]}
-                </button>
-                <p>${e.new_price * cartItems[e.id]}</p>
-                <img
-                  className="cartitems-remove-icon"
-                  onClick={() => {
-                    removeFromCart(e.id);
-                  }}
-                  src={remove_icon}
-                  alt=""
-                />
-              </div>
-              <hr />
+      <h1>Your cart</h1>
+      <ul className="cartitems-list">
+        {items.map((i) => (
+          <li key={`${i.product}-${i.size}`}>
+            <img src={i.image} alt="" width="70" height="84" />
+            <div className="cartitems-name">
+              <Link to={`/product/${i.product}`}>{i.name}</Link>
+              <span className="quiet">Size {i.size}, {money(i.price)} each</span>
+              {wanted(i.product) > i.stock && <span className="error">{i.stock ? `Only ${i.stock} left` : 'Sold out'}</span>}
             </div>
-          );
-        }
-        return null;
-      })}
+            <div className="cartitems-quantity">
+              <button type="button" aria-label={`One less ${i.name}`} disabled={i.quantity <= 1} onClick={() => setQuantity(i, i.quantity - 1)}>−</button>
+              <span>{i.quantity}</span>
+              <button type="button" aria-label={`One more ${i.name}`} disabled={i.quantity >= MAX_QUANTITY || wanted(i.product) >= i.stock} onClick={() => setQuantity(i, i.quantity + 1)}>+</button>
+            </div>
+            <strong>{money(i.price * i.quantity)}</strong>
+            <button type="button" className="link cartitems-remove" aria-label={`Remove ${i.name}`} onClick={() => removeFromCart(i)}>Remove</button>
+          </li>
+        ))}
+      </ul>
+      {gone.length > 0 && (
+        <p className="error">Something in your cart is no longer sold. <button type="button" className="link" onClick={() => gone.forEach(removeFromCart)}>Remove it</button></p>
+      )}
       <div className="cartitems-down">
-        <div className="cartitems-total">
-          <h1>Cart Totals</h1>
-          <div>
-            <div className="cartitems-total-item">
-              <p>Subtotal</p>
-              <p>${getTotalCartAmount()}</p>
-            </div>
-            <hr />
-            <div className="cartitems-total-item">
-              <p>Shipping Fee</p>
-              <p>Free</p>
-            </div>
-            <hr />
-            <div className="cartitems-total-item">
-              <h3>Total</h3>
-              <h3>${getTotalCartAmount()}</h3>
-            </div>
+        <form onSubmit={(e) => { e.preventDefault(); setPromo(code.trim()); }}>
+          <label htmlFor="promo">Promo code</label>
+          <div className="cartitems-promo">
+            <input id="promo" maxLength="20" value={code} onChange={(e) => setCode(e.target.value)} />
+            <button className="button outline">Use code</button>
           </div>
-          <button>PROCEED TO CHECKOUT</button>
-        </div>
-        <div className="cartitems-promocode">
-          <p>If you have a promo code, Enter it here</p>
-          <div className="cartitems-promobox">
-            <input type="text" placeholder="Promo Code" />
-            <button>Submit</button>
-          </div>
+          <p role="status" className={priced.promoError ? 'error' : 'success'}>{priced.promoError ?? (priced.promo && `${priced.promo} is applied`)}</p>
+        </form>
+        <div>
+          <h2>Cart total</h2>
+          <OrderSummary order={priced} />
+          {tooMany || gone.length
+            ? <button type="button" className="button" disabled>Go to checkout</button>
+            : <Link className="button" to="/checkout">Go to checkout</Link>}
         </div>
       </div>
     </div>

@@ -1,202 +1,27 @@
+// The categories are shown as arched windows, like a jharokha.
 .hero {
-    height: 100vh;
-    background: linear-gradient(180deg, #fde1ff, #e1ffea22 60%);
-    display: flex;
+  margin-bottom: 64px;
+  background: var(--indigo);
+  color: #fff;
 
-    &-left {
-        flex: 1;
-        display: flex;
-        gap: 20px;
-        flex-direction: column;
-        justify-content: center;
-        padding-left: 180px;
-        line-height: 1.1;
+  &-inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 56px; align-items: center; width: var(--page); margin: auto; padding-top: 56px; }
+  &-text { padding-bottom: 56px; }
+  h1 { font-size: clamp(40px, 5.2vw, 66px); line-height: 1.05; }
+  p { max-width: 34ch; margin: 18px 0 28px; font-size: 19px; }
 
-        h2 {
-            color: #090909;
-            font-size: 26px;
-            font-weight: 600;
-        }
-
-        p {
-            font-size: 80px;
-            color: #171717;
-            font-weight: 700;
-        }
-    }
-
-    &-hand-icon {
-        display: flex;
-        align-items: center;
-        gap: 20px;
-
-        img {
-            width: 105px;
-        }
-    }
-
-    &-latest-btn {
-        width: 310px;
-        height: 70px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 15px;
-        border-radius: 75px;
-        margin-top: 30px;
-        font-size: 22px;
-        font-weight: 500;
-        background: #ff4141;
-        color: white;
-    }
-
-    &-right {
-        flex: 1;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-
-        img {
-            max-width: 470px;
-            margin-bottom: 5%;
-        }
-    }
+  &-doors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-self: end; }
+  &-doors a { display: flex; flex-direction: column-reverse; gap: 12px; color: #fff; font-size: 20px; font-weight: 600; text-align: center; text-decoration: none; }
+  &-doors a:hover { text-decoration: underline; }
+  &-doors span { padding: 8px 8px 0; border-radius: 50% 50% 0 0 / 34% 34% 0 0; background: var(--marigold); }
+  img { display: block; width: 100%; height: auto; aspect-ratio: 0.66; object-fit: cover; border-radius: 50% 50% 0 0 / 34% 34% 0 0; background: #eceef6; }
 }
 
-@media(max-width:1280px) {
-    .hero {
-    
-        &-left {
-            padding-left: 100px;
-    
-            h2 {
-                font-size: 22px;
-            }
-    
-            p {
-                font-size: 60px;
-            }
-        }
-    
-        &-hand-icon {
-            img {
-                width: 80px;
-            }
-        }
-    
-        &-latest-btn {
-            width: 250px;
-            height: 60px;
-            gap: 10px;
-            margin-top: 20px;
-            font-size: 18px;
-        }
-    
-        &-right {
-            img {
-                width: 450px;
-            }
-        }
-    }
-}
-
-@media(max-width:1024px) {
-    .hero {
-    
-        &-left {
-            padding-left: 80px;
-    
-            h2 {
-                font-size: 20px;
-            }
-    
-            p {
-                font-size: 50px;
-            }
-        }
-    
-        &-hand-icon {
-            img {
-                width: 65px;
-            }
-        }
-    
-        &-latest-btn {
-            width: 220px;
-            height: 50px;
-            font-size: 16px;
-        }
-    
-        &-right {
-            img {
-                width: 400px;
-            }
-        }
-    }
-}
-
-@media(max-width:800px) {
-    .hero {
-    
-        &-left {
-            padding-left: 30px;
-    
-            h2 {
-                font-size: 16px;
-            }
-    
-            p {
-                font-size: 40px;
-            }
-        }
-    
-        &-hand-icon {
-            img {
-                width: 50px;
-            }
-        }
-    
-        &-latest-btn {
-            width: 175px;
-            height: 40px;
-            font-size: 13px;
-        }
-    
-        &-right {
-            img {
-                width: 300px;
-            }
-        }
-    }
-}
-
-@media(max-width:500px) {
-    .hero {
-        flex-direction: column;
-        &-left {    
-            h2 {
-                font-size: 18px;
-            }
-    
-            p {
-                font-size: 50px;
-            }
-        }
-    
-        &-hand-icon {
-            img {
-                width: 55px;
-            }
-        }
-    
-        &-latest-btn {
-            width: 200px;
-            height: 45px;
-            font-size: 14px;
-        }
-    
-        &-right {
-            display: none;
-        }
-    }
+@media (max-width: 760px) {
+  .hero {
+    margin-bottom: 48px;
+    &-inner { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-top: 36px; }
+    &-text { padding: 0; }
+    &-doors { gap: 10px; }
+    &-doors span { padding: 5px 5px 0; }
+  }
 }

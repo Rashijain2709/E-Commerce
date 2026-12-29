@@ -1,31 +1,23 @@
-import './Hero.scss'
-import hand_icon from '../../Assets/hand_icon.png'
-import arrow_icon from '../../Assets/arrow.png'
-import hero_image from '../../Assets/hero_image.png'
+import { Link } from 'react-router-dom';
+import './Hero.scss';
 
-const Hero = () => {
-    return (
-        <div className="hero">
-            <div className="hero-left">
-                <h2>NEW ARRIVALS ONLY</h2>
-                <div>
-                    <div className="hero-hand-icon">
-                        <p>new</p>
-                        <img src={hand_icon} alt="" />
-                    </div>  
-                    <p>collections</p>
-                    <p>for everyone</p>
-                </div> 
-                <div className="hero-latest-btn">
-                    <div>Latest Collection</div>
-                    <img src={arrow_icon} alt="" />
-                </div>
-            </div>
-            <div className="hero-right">
-                <img src={hero_image} alt=""/>
-            </div>
-        </div>
-    )
-}
+const DOORS = [['Women', '/womens', 5], ['Men', '/mens', 24], ['Kids', '/kids', 27]];
 
-export default Hero
+const Hero = () => (
+  <section className="hero">
+    <div className="hero-inner">
+      <div className="hero-text">
+        <h1>Clothes for the whole family</h1>
+        <p>Jackets, tops and hoodies, with free delivery and cash on delivery across India.</p>
+        <Link className="button marigold" to="/search?sort=newest">See what is new</Link>
+      </div>
+      <div className="hero-doors">
+        {DOORS.map(([name, to, image]) => (
+          <Link key={to} to={to}><span><img src={`/products/${image}.png`} alt="" width="350" height="418" /></span>{name}</Link>
+        ))}
+      </div>
+    </div>
+  </section>
+);
+
+export default Hero;

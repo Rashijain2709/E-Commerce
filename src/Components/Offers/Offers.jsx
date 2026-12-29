@@ -1,20 +1,18 @@
-import './Offers.scss'
-import exclusive_image from '../../Assets/exclusive_image.png'
+import { Link } from 'react-router-dom';
+import './Offers.scss';
 
-const Offers = () => {
-  return (
-    <div className="offers">
-        <div className="offers-left">
-            <h1>Exclusive</h1>
-            <h1>Offers For You</h1>
-            <p>ONLY ON BEST SELLERS PRODUCTS</p>
-            <button>Check Now</button>
-        </div>
-        <div className="offers-right">
-            <img src={exclusive_image} alt="" />
-        </div>
+const Offers = () => (
+  <section className="offers">
+    <div>
+      <h2>Shop by budget</h2>
+      <p>Use the code <strong>WELCOME10</strong> in your cart for 10% off.</p>
     </div>
-  )
-}
+    <ul>
+      {['750', '1,000', '1,500', '2,000'].map((amount) => (
+        <li key={amount}><Link to={`/search?max=${amount.replace(',', '')}`}>Up to <strong>₹{amount}</strong></Link></li>
+      ))}
+    </ul>
+  </section>
+);
 
-export default Offers
+export default Offers;

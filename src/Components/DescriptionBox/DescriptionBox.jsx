@@ -1,30 +1,58 @@
-import "./DescriptionBox.scss";
+import { useState } from 'react';
+import { api, date } from '../../api';
+import { useShop } from '../../Context/ShopContext';
+import useLoad from '../../useLoad';
+import Stars from '../Stars/Stars';
+import './DescriptionBox.scss';
 
-const DescriptionBox = () => {
+/** Reviews of a product. The shop only accepts one from someone who has received it. */
+const DescriptionBox = ({ product, onReviewed }) => {
+  const { user, say } = useShop();
+  const { data: reviews, error, reload } = useLoad(`/products/${product.number}/reviews`);
+  const [rating, setRating] = useState(5);
+  const [text, setText] = useState('');
+  const [problem, setProblem] = useState('');
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setProblem('');
+    try {
+      const { message } = await api(`/products/${product.number}/reviews`, { method: 'POST', body: { rating, text } });
+      setText('');
+      say(message);
+      reload();
+      onReviewed();
+    } catch (err) { setProblem(err.message); }
+  };
+
   return (
-    <div className="description-box">
-      <div className="description-box-navigator">
-        <div className="description-box-nav">Description</div>
-        <div className="description-box-nav fade">Reviews (127)</div>
-      </div>
-      <div className="description-box-description">
-        <p>
-          An e-commerce website is an online platform that facilitates the
-          buying and selling of products or services over the internet. It
-          serves as a virtual marketplace where businesses and individuals can
-          showcase their products, interact with stomers, and conduct
-          transactions without the need for a physical presence. E-commerce
-          websites have gained immense popularity due to their convenience,
-          accessibility, and the global reach they offer.
-        </p>
-        <p>
-          E-commerce websites typically display products or services along with
-          detailed descriptions, images, prices, and any available variations
-          (e.g, sizes, colors). Each product usually has its own dedicated page
-          with relevant information.
-        </p>
-      </div>
-    </div>
+    <section className="description-box">
+      <h2>Reviews{reviews?.length > 0 && ` (${reviews.length})`}</h2>
+      {error && <p className="error">{error.message}</p>}
+      {reviews?.length === 0 && <p>Nobody has reviewed this product yet.</p>}
+      <ul>
+        {reviews?.map((r) => (
+          <li key={r._id}>
+            <p><Stars rating={r.rating} /> <strong>{r.name}</strong> <span className="quiet">{date(r.createdAt)}</span></p>
+            <p>{r.text}</p>
+          </li>
+        ))}
+      </ul>
+      {user?.role === 'customer' && !user.isDemo && (
+        <form className="form" onSubmit={submit}>
+          <h3>Write a review</h3>
+          <p className="quiet">You can review a product after it has been delivered to you.</p>
+          <label>Stars
+            <select value={rating} onChange={(e) => setRating(Number(e.target.value))}>
+              {[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </label>
+          <label>Your review<textarea required rows="3" maxLength="1000" value={text} onChange={(e) => setText(e.target.value)} /></label>
+          <p role="alert" className="error">{problem}</p>
+          <button className="button">Send review</button>
+        </form>
+      )}
+    </section>
   );
 };
 

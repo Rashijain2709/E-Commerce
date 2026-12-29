@@ -1,39 +1,36 @@
+# Retail Rush
 
-# **Shopper - E-Commerce Website**
+An online clothes shop for India, with its own backend. It is a portfolio project: no money is taken and nothing is delivered.
 
+## What it does
 
+**Shoppers** can search, filter by price and sort products, choose a size, keep a cart (saved to their account after login), use a promo code (`WELCOME10`), check out with an Indian address, follow or cancel their orders, and review products they have received.
 
-## Overview
+**The admin** can add, edit and hide products, change stock, and move orders from placed to shipped to delivered.
 
-Shopper is a modern **e-commerce** web application built using the **MERN stack**: **React JS**, **MongoDB**, **Express**, and **Node JS**. The application provides a seamless shopping experience for users, allowing them to browse and purchase items for **men**, **women**, and **kids**.
+**Visitors** can press "Demo as shopper" or "Demo as admin" on the login page. A demo shopper account deletes itself after 24 hours. The demo admin is read-only and sees made-up orders only.
 
----
+## Built with
 
-## Features
+React, React Router, Context API and SCSS on the front. Node.js, Express, MongoDB (Mongoose) and JWT on the back. Hosted on Vercel, with the API as one serverless function.
 
-- **User Authentication**: Users can create an account or log in to access their shopping cart, manage their profile, and track their orders.
-- **Product Categories**: Browse through different sections such as **Men**, **Women**, **Kids**, and **New Arrivals** to find a wide variety of products.
-- **Add to Cart**: Easily add items to the cart and view the cart before making a purchase.
-- **Checkout Process**: A simple and secure checkout process to facilitate smooth purchases.
-- **Responsive Design**: Optimized for both desktop and mobile devices, ensuring a seamless experience on any screen size.
+## How orders stay correct
 
----
+- Prices, discounts and totals are worked out on the server, in whole paise. The browser only sends product numbers, sizes and quantities.
+- Stock is taken in one step per product, so the last item can't be sold twice. If an order fails, its stock is given back.
+- Each checkout has its own id, so a double click makes one order.
 
-## Technologies Used
+## Run it on your computer
 
-- **Frontend**: React JS
-- **Backend**: Node JS, Express JS
-- **Database**: MongoDB
-- **Styling**: SCSS
-- **Deployment**: Vercel
+You need Node.js 20 or newer and a MongoDB database.
 
----
+```bash
+npm install
+cp .env.example .env   # then fill in MONGO_URI and JWT_SECRET
+npm run seed           # adds the products and the demo admin
+npm start              # shop on http://localhost:3000, API on port 5002
+```
 
-## Screens
+`npm test` runs the API tests on a temporary in-memory database.
 
-- **Home Page**: Features new collections for everyone and highlights the latest arrivals.
-- **Product Page**: Displays product details and allows users to add items to their cart.
-- **Cart Page**: Allows users to review their selected items before proceeding to checkout.
-- **Login & Signup Pages**: Enables users to create an account or log in to access personalized features.
-
-
+To get your own admin account, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env` before `npm run seed`.
