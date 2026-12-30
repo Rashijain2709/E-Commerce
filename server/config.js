@@ -7,7 +7,8 @@ const required = (name) => {
 };
 
 module.exports = {
-  mongoUri: () => required('MONGO_URI'),
+  // The password can be its own setting, so nobody has to paste it into the middle of the link.
+  mongoUri: () => required('MONGO_URI').replace('<password>', () => encodeURIComponent(required('MONGO_PASSWORD'))),
   jwtSecret: () => required('JWT_SECRET'),
   port: Number(process.env.PORT) || 5002,
   sizes: ['S', 'M', 'L', 'XL', 'XXL'],
