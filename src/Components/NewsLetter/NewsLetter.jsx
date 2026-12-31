@@ -9,7 +9,7 @@ const NewsLetter = () => {
   const [email, setEmail] = useState('');
   const [state, setState] = useState({});
 
-  const { passes, errorOf, hide } = useChecks({ email: checks.email(email) });
+  const { passes, watch, errorOf, hide } = useChecks({ email: checks.email(email) });
 
   const submit = async (e) => {
     e.preventDefault();
@@ -28,7 +28,7 @@ const NewsLetter = () => {
     <section className="newsletter">
       <h2>Get offers by email</h2>
       <p>Subscribe to hear about new collections.</p>
-      <form noValidate onSubmit={submit}>
+      <form noValidate onSubmit={submit} {...watch}>
         <Field label="Your email" name="email" type="email" autoComplete="email" maxLength="120" error={errorOf('email')} value={email} onChange={(e) => setEmail(e.target.value)} />
         <button className="button" disabled={state.busy}>Subscribe</button>
       </form>

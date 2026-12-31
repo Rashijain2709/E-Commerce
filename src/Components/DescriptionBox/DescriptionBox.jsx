@@ -17,7 +17,7 @@ const DescriptionBox = ({ product, onReviewed }) => {
   const [text, setText] = useState('');
   const [problem, setProblem] = useState('');
 
-  const { passes, errorOf, hide } = useChecks({ text: checks.filled(text, 'Please write your review') });
+  const { passes, watch, errorOf, hide } = useChecks({ text: checks.filled(text, 'Review is required') });
 
   const submit = async (e) => {
     e.preventDefault();
@@ -47,7 +47,7 @@ const DescriptionBox = ({ product, onReviewed }) => {
         ))}
       </ul>
       {user?.role === 'customer' && (
-        <form className="form" noValidate onSubmit={submit}>
+        <form className="form" noValidate onSubmit={submit} {...watch}>
           <h3>Write a review</h3>
           <p className="quiet">You can review a product after it has been delivered to you.</p>
           <StarNote />

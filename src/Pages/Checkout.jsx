@@ -13,22 +13,24 @@ import { STATES } from '../states';
 import { PAYMENTS } from './Order';
 import './Checkout.scss';
 
+const DIGITS = { phone: [checks.phoneDigits, checks.phoneStart], pin: [checks.pinDigits, checks.pinStart] };
 const FIELDS = [['name', 'Full name', 'name', 60], ['phone', 'Mobile number (+91)', 'tel', 20], ['line', 'Address', 'street-address', 200], ['city', 'City', 'address-level2', 60], ['pin', 'PIN code', 'postal-code', 7]];
 
 const Checkout = () => {
   const { user, cart, promo, emptyCart } = useShop();
   const { priced, error: priceError, refresh } = useCartPrice();
   const [address, setAddress] = useState({ name: user.name, phone: '', line: '', city: '', pin: '', state: '' });
-  const { data: saved } = useLoad(user.role === 'admin' ? null : '/addresses');
+  const { data } = useLoad(user.role === 'admin' ? null : '/addresses');
+  const saved = data?.map((a) => ({ ...a, phone: checks.phoneDigits(a.phone) })); // saved as "+91 98…"
   const [saveAddress, setSaveAddress] = useState(true);
   const [payment, setPayment] = useState('cod');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const checkoutId = useRef(crypto.randomUUID()); // lets the shop spot a repeated order
   const navigate = useNavigate();
-  const { passes, errorOf } = useChecks({
-    name: checks.filled(address.name, 'Please enter your name'), phone: checks.phone(address.phone), line: checks.filled(address.line, 'Please enter your address'),
-    city: checks.filled(address.city, 'Please enter your city'), pin: checks.pin(address.pin), state: checks.filled(address.state, 'Please choose your state'),
+  const { passes, watch, errorOf } = useChecks({
+    name: checks.filled(address.name, 'Full name is required'), phone: checks.phone(address.phone), line: checks.filled(address.line, 'Address is required'),
+    city: checks.filled(address.city, 'City is required'), pin: checks.pin(address.pin), state: checks.filled(address.state, 'State is required'),
   });
 
   if (user.role === 'admin') return <p className="message">Please use a customer account to place orders.</p>;
@@ -58,7 +60,7 @@ const Checkout = () => {
   return (
     <div className="page checkout">
       <h1>Checkout</h1>
-      <form className="form" noValidate onSubmit={submit}>
+      <form className="form" noValidate onSubmit={submit} {...watch}>
         <fieldset>
           <legend>Where should it go?</legend>
           <StarNote />
@@ -70,12 +72,13 @@ const Checkout = () => {
             />
           )}
           <div className="form-pair">
-            {FIELDS.map(([name, label, autoComplete, maxLength]) => (
-              <Field
-                key={name} label={label} error={errorOf(name)} name={name} autoComplete={autoComplete} maxLength={maxLength} type={name === 'phone' ? 'tel' : 'text'}
-                inputMode={name === 'pin' ? 'numeric' : undefined} value={address[name]} onChange={(e) => setAddress({ ...address, [name]: e.target.value })}
-              />
-            ))}
+            {FIELDS.map(([name, label, autoComplete, maxLength]) => {
+              const [clean, start] = DIGITS[name] ?? [];
+              return <Field
+                key={name} label={label} error={errorOf(name) ?? start?.(address[name])} name={name} autoComplete={autoComplete} maxLength={maxLength} type={name === 'phone' ? 'tel' : 'text'}
+                inputMode={clean ? 'numeric' : undefined} value={address[name]} onChange={(e) => setAddress({ ...address, [name]: clean ? clean(e.target.value) : e.target.value })}
+              />;
+            })}
             <Dropdown label="State" required placeholder="Choose your state" value={address.state} options={STATES.map((s) => [s, s])} error={errorOf('state')} onChange={(state) => setAddress({ ...address, state })} />
           </div>
           <label className="check"><input type="checkbox" checked={saveAddress} onChange={(e) => setSaveAddress(e.target.checked)} />Save this address for next time</label>

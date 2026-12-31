@@ -21,13 +21,13 @@ const ProductForm = ({ product, onSaved, onClose }) => {
     ? { ...product, price: product.price / 100, oldPrice: product.oldPrice ? product.oldPrice / 100 : '' }
     : EMPTY);
   const [error, setError] = useState('');
-  const { passes, errorOf } = useChecks({
-    name: checks.filled(fields.name, 'Please enter the product name'),
-    description: checks.filled(fields.description, 'Please describe the product'),
-    stock: checks.amount(fields.stock, 'Please enter how many you have') ?? (Number.isInteger(Number(fields.stock)) ? undefined : 'Please enter a whole number'),
-    price: checks.amount(fields.price, 'Please enter the price'),
+  const { passes, watch, errorOf } = useChecks({
+    name: checks.filled(fields.name, 'Product name is required'),
+    description: checks.filled(fields.description, 'Description is required'),
+    stock: checks.amount(fields.stock, 'Stock is required') ?? (Number.isInteger(Number(fields.stock)) ? undefined : 'Please enter a whole number'),
+    price: checks.amount(fields.price, 'Price is required'),
     oldPrice: fields.oldPrice === '' ? undefined : checks.amount(fields.oldPrice),
-    image: checks.filled(fields.image, 'Please enter where the picture is') ?? (/^(https:\/\/|\/products\/)\S+$/.test(fields.image.trim()) ? undefined : 'This must start with https:// or /products/'),
+    image: checks.filled(fields.image, 'Picture is required') ?? (/^(https:\/\/|\/products\/)\S+$/.test(fields.image.trim()) ? undefined : 'This must start with https:// or /products/'),
   });
   const bind = (name) => ({ name, error: errorOf(name), value: fields[name], onChange: (e) => setFields({ ...fields, [name]: e.target.value }) });
   const check = (name) => ({ type: 'checkbox', checked: fields[name], onChange: (e) => setFields({ ...fields, [name]: e.target.checked }) });
@@ -46,7 +46,7 @@ const ProductForm = ({ product, onSaved, onClose }) => {
   };
 
   return (
-    <form className="form admin-form" noValidate onSubmit={save}>
+    <form className="form admin-form" noValidate onSubmit={save} {...watch}>
       <h2>{product ? `Edit ${product.name}` : 'Add a product'}</h2>
       <StarNote />
       <Field label="Name" maxLength="100" {...bind('name')} />

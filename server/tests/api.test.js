@@ -151,7 +151,7 @@ test('an order uses the shop price, takes stock and empties the cart', async () 
   assert.deepEqual((await call('GET', '/cart', { token })).data, []);
   assert.equal((await order(token, [{ product: 2, size: 'M', quantity: 1 }], { expectedTotal: 1 })).status, 409);
   assert.equal((await order(token, [{ product: 2, size: 'M', quantity: 1 }], { address: { ...address, city: '' } })).status, 400);
-  for (const wrong of [{ pin: '011001' }, { pin: '4110' }, { phone: '12345 67890' }, { state: 'Texas' }]) {
+  for (const wrong of [{ pin: '011001' }, { pin: '4110' }, { pin: '4110012' }, { pin: '41100a' }, { phone: '12345 67890' }, { phone: '01234 56789' }, { phone: '98000 0000' }, { phone: '98000 000001' }, { state: 'Texas' }]) {
     assert.equal((await order(token, [{ product: 2, size: 'M', quantity: 1 }], { address: { ...address, ...wrong } })).status, 400);
   }
   assert.equal(res.data.address.phone, '+91 9800000000');

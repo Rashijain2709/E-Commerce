@@ -59,10 +59,10 @@ const readAddress = (input) => {
     address[field] = value.trim();
   }
   const phone = address.phone.replace(/[\s-]/g, '').replace(/^(\+91|0)/, '');
-  if (!/^[6-9]\d{9}$/.test(phone)) throw new HttpError(400, 'Please enter a 10-digit Indian mobile number');
+  if (!/^[2-9]\d{9}$/.test(phone)) throw new HttpError(400, 'Please enter a 10-digit mobile number that does not start with 0 or 1');
   address.phone = `+91 ${phone}`;
   address.pin = address.pin.replace(/\s/g, '');
-  if (!/^[1-9]\d{5}$/.test(address.pin)) throw new HttpError(400, 'Please enter a 6-digit PIN code');
+  if (!/^[1-9]\d{5}$/.test(address.pin)) throw new HttpError(400, 'Please enter a 6-digit PIN code that does not start with 0');
   if (!states.includes(address.state)) throw new HttpError(400, 'Please choose your state');
   return address;
 };

@@ -19,7 +19,6 @@
     > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     svg { flex: none; }
     &[aria-expanded='true'] { border-color: var(--indigo); svg { transform: rotate(180deg); } }
-    &.invalid { border-color: #b81a1a; }
   }
   &-empty { color: #5e6172; }
 

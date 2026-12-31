@@ -14,10 +14,10 @@ const LoginSignup = () => {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const { passes, errorOf, hide } = useChecks({
-    name: isNew ? checks.filled(fields.name, 'Please enter your name') : undefined,
+  const { passes, watch, errorOf, hide } = useChecks({
+    name: isNew ? checks.filled(fields.name, 'Name is required') : undefined,
     email: checks.email(fields.email),
-    password: isNew ? checks.newPassword(fields.password) : checks.filled(fields.password, 'Please enter your password'),
+    password: isNew ? checks.newPassword(fields.password) : checks.filled(fields.password, 'Password is required'),
   });
 
   const next = params.get('next') ?? '';
@@ -45,7 +45,7 @@ const LoginSignup = () => {
       <div className="loginsignup-box">
         <h1>{isNew ? 'Create your account' : 'Log in'}</h1>
         {next === '/checkout' && <p>{isNew ? 'You need an account to place an order.' : 'Please log in to place your order.'} Your cart is saved, and you go straight back to checkout.</p>}
-        <form className="form" noValidate onSubmit={submit}>
+        <form className="form" noValidate onSubmit={submit} {...watch}>
           <StarNote />
           {isNew && input('name', 'Your name', { autoComplete: 'name', maxLength: 60 })}
           {input('email', 'Email', { type: 'email', autoComplete: 'email', maxLength: 120 })}
