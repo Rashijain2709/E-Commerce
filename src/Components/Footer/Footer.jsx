@@ -5,7 +5,7 @@ const SHOP = [['Women', '/womens'], ['Men', '/mens'], ['Kids', '/kids'], ['New i
 const HELP = [['Contact us', '/help#contact'], ['Track orders', '/orders'], ['Delivery', '/help#delivery'], ['Payment', '/help#payment'], ['Cancellation', '/help#cancellation'], ['Privacy', '/help#privacy']];
 const ACCOUNT = [['Wishlist', '/wishlist'], ['Cart', '/cart'], ['Coupons', '/coupons'], ['Saved addresses', '/addresses']];
 const SEARCHES = [
-  'Sarees', 'Kurtas for women', 'Kurtas for men', 'Lehengas', 'Sherwanis', 'Dresses', 'Ethnic wear', 'Kids ethnic wear', 'Hoodies', 'Men jackets', 'Women tops', 'Blouses',
+  'T-shirts for men', 'Shirts for men', 'Jeans for men', 'Boys T-shirts', 'Boys shirts', 'Suits', 'Sarees', 'Kurtas for women', 'Kurtas for men', 'Lehengas', 'Sherwanis', 'Dresses', 'Ethnic wear', 'Kids ethnic wear', 'Hoodies', 'Men jackets', 'Women tops', 'Blouses',
   'Sweatshirts', 'Winter wear', 'Black jackets', 'Navy kurta', 'Pink lehenga', 'Tops under 1000', 'Ethnic wear under 2000', 'Kids jackets',
 ];
 

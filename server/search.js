@@ -9,6 +9,12 @@ const CATEGORIES = {
 const CATEGORY_NAMES = { women: 'Women', men: 'Men', kid: 'Kids' };
 
 const TYPES = {
+  'T-Shirts': ['tshirt', 'tshirts', 'tee', 'tees', 'polo', 'polos'],
+  Shirts: ['shirt', 'shirts'],
+  Jeans: ['jeans', 'jean'],
+  Trousers: ['trousers', 'trouser', 'pants', 'pant', 'chinos', 'chino', 'cargos'],
+  Shorts: ['shorts', 'short', 'bermuda', 'bermudas'],
+  Suits: ['suit', 'suits', 'blazer', 'blazers', 'tuxedo'],
   Kurtas: ['kurta', 'kurtas', 'kurti', 'kurtis', 'salwar', 'kameez'],
   Sarees: ['saree', 'sarees', 'sari', 'saris'],
   Lehengas: ['lehenga', 'lehengas', 'lehnga', 'ghagra', 'choli'],
@@ -25,7 +31,7 @@ const TYPES = {
 // The first word is the filter; the others are shades that belong to it.
 const COLORS = {
   Black: ['black'], White: ['white'], Grey: ['grey', 'gray'], Navy: ['navy'], Blue: ['blue', 'denim'], Red: ['red'], Maroon: ['maroon', 'burgundy'],
-  Pink: ['pink'], Purple: ['purple', 'mauve'], Orange: ['orange', 'rust', 'terracotta'], Yellow: ['yellow', 'mustard'], Beige: ['beige', 'cream', 'gold', 'golden'], Green: ['green', 'olive', 'mint', 'teal'], Brown: ['brown'],
+  Pink: ['pink'], Purple: ['purple', 'mauve', 'lavender', 'violet'], Orange: ['orange', 'rust', 'terracotta'], Yellow: ['yellow', 'mustard'], Beige: ['beige', 'cream', 'khaki', 'gold', 'golden'], Green: ['green', 'olive', 'mint', 'teal'], Brown: ['brown'],
 };
 
 const WARM = ['Jackets', 'Hoodies', 'Sweatshirts', 'Sweaters'];
@@ -35,7 +41,7 @@ const TYPE_GROUPS = {
   winter: WARM, winterwear: WARM, warm: WARM,
 };
 const SORT_WORDS = { cheap: 'price-low', cheapest: 'price-low', new: 'newest', newest: 'newest', latest: 'newest' };
-const IGNORED = new Set('a an and the for with in of on to by or my me i is ka ke ki liye wear clothes clothing cloth collection products product buy online shop rs inr rupees rupee'.split(' '));
+const IGNORED = new Set('a s an and the for with in of on to by or my me i is ka ke ki liye wear clothes clothing cloth collection products product buy online shop rs inr rupees rupee'.split(' '));
 
 const entriesOf = (map) => Object.entries(map).flatMap(([name, words]) => words.map((word) => [word, name]));
 const categoryOf = new Map(entriesOf(CATEGORIES));
@@ -43,7 +49,8 @@ const typeOf = new Map(entriesOf(TYPES));
 const colorOf = new Map(entriesOf(COLORS));
 const known = [...categoryOf.keys(), ...typeOf.keys(), ...colorOf.keys(), ...Object.keys(TYPE_GROUPS), ...Object.keys(SORT_WORDS)];
 
-const wordsOf = (text) => text.toLowerCase().replace(/['’]s\b/g, 's').replace(/t-shirt/g, 'tshirt').match(/[a-z0-9]+/g) ?? [];
+// "T-Shirt", "t shirt", "T.SHIRT" and "tee shirts" all become one word.
+const wordsOf = (text) => text.toLowerCase().replace(/['’]s\b/g, 's').replace(/\bt(?:ee)?[^a-z0-9]*(sh\w*)/g, 't$1').match(/[a-z0-9]+/g) ?? [];
 const colorsIn = (words) => [...new Set(words.map((w) => colorOf.get(w)).filter(Boolean))];
 
 /** Adds what the filters need to a product from the database. */
@@ -75,8 +82,10 @@ const distance = (a, b) => {
   return d[a.length][b.length];
 };
 
+const NOT_SOLD = new Set(['skirt', 'skirts']); // one letter away from a shirt, but something else
+
 const closest = (word, vocabulary) => {
-  if (word.length < 4) return undefined;
+  if (word.length < 4 || NOT_SOLD.has(word)) return undefined;
   let best;
   let left = word.length >= 8 ? 3 : 2; // the distance has to be below this
   for (const other of vocabulary) {
@@ -85,6 +94,27 @@ const closest = (word, vocabulary) => {
     if (far < left) { best = other; left = far; }
   }
   return best;
+};
+
+/** Repairs spaces: "jea ns" becomes "jeans", and "mensjeans" becomes "mens jeans". */
+const respace = (words, vocabulary) => {
+  const joined = [];
+  for (let i = 0; i < words.length; i += 1) {
+    const both = words[i] + (words[i + 1] ?? '');
+    const isBroken = i + 1 < words.length && vocabulary.has(both) && !(vocabulary.has(words[i]) && vocabulary.has(words[i + 1]));
+    joined.push(isBroken ? both : words[i]);
+    if (isBroken) i += 1;
+  }
+  const split = (word) => {
+    if (vocabulary.has(word) || IGNORED.has(word)) return [word];
+    for (let at = word.length - 3; at >= 3; at -= 1) {
+      if (!vocabulary.has(word.slice(0, at))) continue;
+      const rest = split(word.slice(at));
+      if (rest) return [word.slice(0, at), ...rest];
+    }
+    return undefined;
+  };
+  return joined.flatMap((word) => split(word) ?? [word]);
 };
 
 const PRICE = '(?:rs\\.?|inr|₹)?\\s*(\\d+(?:\\.\\d+)?)(k?)\\b';
@@ -107,21 +137,23 @@ const understand = (text, items) => {
       break;
     }
   }
-  const words = wordsOf(rest);
   const nameWords = new Set(items.flatMap((i) => i.words));
   const vocabulary = new Set([...known, ...nameWords]);
+  const words = respace(wordsOf(rest), vocabulary);
   const add = (list, ...values) => values.forEach((v) => { if (!list.includes(v)) list.push(v); });
 
+  const isSalwarSuit = words.some((w) => ['salwar', 'kameez', 'kurta', 'kurti'].includes(w));
   const isEthnic = words.some((w) => TYPE_GROUPS[vocabulary.has(w) ? w : closest(w, vocabulary)] === ETHNIC);
 
   const spelled = words.map((typed) => {
     if (IGNORED.has(typed)) return typed;
-    const partOfName = typed.length >= 3 && [...nameWords].some((w) => w.startsWith(typed));
+    const partOfName = (typed.length >= 3 || words.length === 1) && [...nameWords].some((w) => w.startsWith(typed));
     const word = vocabulary.has(typed) || partOfName ? typed : closest(typed, vocabulary) ?? typed;
     const color = colorOf.get(word);
     if (isEthnic && typeOf.get(word) === 'Dresses') return word; // in "ethnic dress", dress just means clothes
+    if (isSalwarSuit && typeOf.get(word) === 'Suits') return word; // a "salwar suit" is a kurta set
     if (categoryOf.has(word)) add(found.category, categoryOf.get(word));
-    else if (typeOf.has(word) && !(nameWords.has(word) && !word.startsWith(typeOf.get(word).toLowerCase().slice(0, -1)))) add(found.type, typeOf.get(word));
+    else if (typeOf.has(word) && !(nameWords.has(word) && !word.startsWith(wordsOf(typeOf.get(word))[0].slice(0, -1)))) add(found.type, typeOf.get(word));
     else if (TYPE_GROUPS[word]) add(found.type, ...TYPE_GROUPS[word]);
     else if (SORT_WORDS[word]) found.sort = SORT_WORDS[word];
     else if (color && COLORS[color][0] === word) add(found.color, color);
@@ -131,7 +163,10 @@ const understand = (text, items) => {
     return word;
   });
   const wrong = words.map((word, i) => [word, spelled[i]]).filter(([word, right]) => word !== right);
-  if (wrong.length) found.corrected = wrong.reduce((all, [word, right]) => all.replace(new RegExp(`\\b${word}\\b`, 'gi'), right), text);
+  if (wrong.length) {
+    const fixed = wrong.reduce((all, [word, right]) => all.replace(new RegExp(`\\b${word}\\b`, 'gi'), right), text);
+    found.corrected = fixed === text ? spelled.join(' ') : fixed; // "t shrit" was read as one word
+  }
   found.empty = !words.length && found.min === undefined && found.max === undefined;
   return found;
 };
@@ -193,7 +228,8 @@ const search = (products, text, chosen) => {
 /** Finishes what someone is typing: "wom ja" becomes "Jackets for women". */
 const suggest = (products, text) => {
   const items = products.map(describe);
-  const words = wordsOf(text).filter((w) => !IGNORED.has(w));
+  const vocabulary = new Set([...known, ...items.flatMap((i) => i.words)]);
+  const words = respace(wordsOf(text), vocabulary).filter((w) => !IGNORED.has(w));
   if (!words.length) return { searches: [], products: [] };
   const phrases = new Map();
   for (const { category, type, colors } of items) {
@@ -204,7 +240,6 @@ const suggest = (products, text) => {
     }
   }
   const sameAs = (word) => categoryOf.get(word) ?? typeOf.get(word) ?? colorOf.get(word);
-  const vocabulary = new Set([...known, ...items.flatMap((i) => i.words)]);
   const fixed = words.map((w) => (known.some((k) => k.startsWith(w)) ? w : closest(w, vocabulary) ?? w));
   const fits = (word, phrase) => wordsOf(phrase).some((p) => p.startsWith(word) || (sameAs(word) && sameAs(word) === sameAs(p)));
   const all = [...phrases];

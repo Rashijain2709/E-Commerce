@@ -70,7 +70,55 @@ const ETHNIC = [
   ['kid', 'Red and Yellow Lehenga Set', 1499, 2699, 'A red lehenga with small mirror dots and a yellow dupatta.', '1597294151491-1d22b38698d6'],
   ['kid', 'Purple and Gold Lehenga Set', 1599, 2799, 'A purple printed blouse with a soft gold skirt.', '1785393153500-f7be1fc84271'],
 ];
-const ethnicFrom = (first) => ETHNIC.map(([category, name, price, oldPrice, description, id], i) => ({
+// Added later: everyday clothes, mostly for men and boys. The first ones are shown as new on the home page.
+const EVERYDAY = [
+  ['men', 'White Round Neck T-Shirt', 499, 999, 'A plain white cotton T-shirt with a round neck, made for every day.', '1661181475147-bbd20ef65781'],
+  ['men', 'Blue Slim Fit Jeans', 1499, 2799, 'Mid-blue slim jeans with a little stretch and a soft faded look.', '1555689502-c4b22d76c56f'],
+  ['kid', 'Blue Checked Shirt', 699, 1299, 'A blue and white checked shirt with long sleeves for boys.', '1586537182864-75d5ea8a0e3d'],
+  ['men', 'Light Blue Formal Shirt', 1199, 2199, 'A light blue shirt with a neat collar, right for the office and for interviews.', '1624835567150-0c530a20d8cc'],
+  ['men', 'Yellow Cotton T-Shirt', 549, 1099, 'A bright yellow T-shirt in soft cotton.', '1605949405965-d49ada3f9189'],
+  ['women', 'Black Printed T-Shirt', 599, 1199, 'A loose black T-shirt with a small line of print on the front.', '1583744946564-b52ac1c389c8'],
+  ['men', 'Navy Polo T-Shirt', 899, 1699, 'A navy polo T-shirt with a folded collar and short sleeves.', '1604006853105-d44ea6e146ef'],
+  ['kid', 'Black Graphic T-Shirt', 449, 899, 'A black T-shirt with a printed front for boys.', '1725438125766-372c0990835a'],
+  ['men', 'Black Printed T-Shirt', 599, 1199, 'A relaxed black T-shirt with a small print on the chest.', '1627225925683-1da7021732ea'],
+  ['men', 'White Printed T-Shirt', 599, 1199, 'A relaxed white T-shirt with a small print on the chest.', '1627225924765-552d49cf47ad'],
+  ['men', 'Red Crew Neck T-Shirt', 549, 1099, 'A red T-shirt with a close neck and a small print.', '1624373607006-348f61ea2d76'],
+  ['men', 'Black Owl Graphic T-Shirt', 649, 1299, 'A black T-shirt with a big owl drawing on the front.', '1590999659195-e64a988eaf4f'],
+  ['men', 'Grey Everyday T-Shirt', 499, 999, 'A soft grey T-shirt that goes with everything.', '1600466519238-7ee2895f24fd'],
+  ['men', 'Cream Relaxed T-Shirt', 699, 1299, 'A thick cream T-shirt with a loose, easy fit.', '1788500304851-698886835fe8'],
+  ['men', 'Lavender Polo T-Shirt', 899, 1699, 'A pale lavender polo T-shirt with short buttons at the neck.', '1775816364124-b305f2b06ce7'],
+  ['men', 'Brown Knit Polo T-Shirt', 1099, 1999, 'A light brown knitted polo T-shirt with an open collar.', '1761956255479-484d7d4fe68a'],
+  ['men', 'Black Polo T-Shirt', 899, 1699, 'A plain black polo T-shirt with a clean collar.', '1788500304857-256ab412295c'],
+  ['men', 'White Cotton Shirt', 999, 1899, 'A white cotton shirt with sleeves that roll up well.', '1793415604060-7cc69c412ccd'],
+  ['men', 'Teal Checked Shirt', 1099, 1999, 'A teal and white checked shirt, good open over a T-shirt.', '1603305392663-cd0b9e608a04'],
+  ['men', 'Black and Grey Checked Shirt', 1299, 2299, 'A thick checked shirt with two chest pockets for cool days.', '1611312449412-6cefac5dc3e4'],
+  ['men', 'Navy Straight Fit Jeans', 1599, 2899, 'Dark jeans with a straight leg and five pockets.', '1754555009601-498e9873197e'],
+  ['men', 'Black Ripped Jeans', 1699, 3199, 'Dark, close-fitting jeans with worn patches at the knee.', '1511196044526-5cb3bcb7071b'],
+  ['men', 'Khaki Chino Trousers', 1399, 2499, 'Khaki chinos with a narrow leg for work or weekends.', '1473966968600-fa801b869a1a'],
+  ['men', 'Beige Slim Fit Trousers', 1499, 2699, 'Smart beige trousers with a slim leg.', '1625178494269-c91109fcc711'],
+  ['men', 'Black Slim Fit Trousers', 1499, 2699, 'Black trousers that work with a shirt or a T-shirt.', '1584865288642-42078afe6942'],
+  ['men', 'Khaki Cargo Shorts', 899, 1699, 'Knee-length shorts with big side pockets.', '1740512922260-543b1b83c986'],
+  ['men', 'Black Sports Shorts', 599, 1099, 'Light black shorts for the gym and for running.', '1785355146214-271c6b6eba58'],
+  ['men', 'Light Grey Suit', 7999, 14999, 'A light grey suit jacket and waistcoat for weddings and parties.', '1766763845529-c60617bcbe72'],
+  ['men', 'Blue Checked Suit', 8499, 15999, 'A blue suit with a fine check, with a jacket and trousers.', '1783785685049-d7e4adbaa9f8'],
+  ['men', 'Brown Checked Suit', 7499, 13999, 'A dark brown checked suit with straight trousers.', '1789141744917-49c628a6c10d'],
+  ['kid', 'White Cotton T-Shirt', 349, 699, 'A plain white cotton T-shirt that is soft on the skin.', '1622290291468-a28f7a7dc6a8'],
+  ['kid', 'Orange Printed T-Shirt', 399, 799, 'A bright orange T-shirt with a fun print.', '1563773617060-f29607ce70a1'],
+  ['kid', 'Beige Striped T-Shirt', 399, 799, 'A light T-shirt with thin stripes for little boys.', '1627639679690-db4d401aae84'],
+  ['kid', 'Red and White Striped T-Shirt', 499, 999, 'A T-shirt with wide red and white stripes for older boys.', '1625488134180-7e16a4fe6e12'],
+  ['kid', 'Navy Dotted Shirt', 649, 1199, 'A short-sleeved navy shirt with small dots for boys.', '1725071287951-b12b67bd3dd9'],
+  ['kid', 'Red Checked Shirt', 649, 1199, 'A short-sleeved red checked shirt for boys.', '1660842132962-8fed0a4ac122'],
+  ['kid', 'White Floral Shirt', 699, 1299, 'A white shirt with blue flowers for older boys.', '1665251117419-31b511ce2be3'],
+  ['kid', 'Black Printed Shirt', 649, 1199, 'A short-sleeved black shirt with a fine white print for boys.', '1529776292731-c2246c65df5a'],
+  ['kid', 'Blue Denim Shorts', 699, 1299, 'Loose denim shorts with a stitched pattern on the legs.', '1783434423906-c1a5f94db0b6'],
+  ['kid', 'Green Cotton Shorts', 499, 899, 'Soft green shorts with an easy waist for little boys.', '1627639678232-1d3bcbcc1042'],
+  ['kid', 'Blue Party Suit', 2999, 5499, 'A blue jacket, waistcoat and trousers for boys, for weddings and parties.', '1760328249114-9010f6065b33'],
+  ['women', 'Red Crew Neck T-Shirt', 499, 999, 'A fitted red T-shirt with short sleeves.', '1791188211598-ee5fdb5e9d59'],
+  ['women', 'White Relaxed T-Shirt', 499, 999, 'A plain white T-shirt with a loose fit.', '1525828024186-5294af6c926d'],
+  ['women', 'Navy High Waist Jeans', 1599, 2899, 'Dark jeans with a high waist and a slim leg.', '1516313570236-85371711ee13'],
+  ['women', 'Light Blue Wide Leg Jeans', 1699, 3199, 'Pale blue jeans with a wide, flowing leg.', '1789498835802-8e1ce36ff56b'],
+];
+const productsFrom = (list, first) => list.map(([category, name, price, oldPrice, description, id], i) => ({
   number: first + i, category, name, description, price: price * 100, oldPrice: oldPrice * 100, image: photo(id),
   stock: 8 + ((i * 5) % 17), createdAt: new Date(Date.now() - i * 1000),
   ...(/saree/i.test(name) && { sizes: [freeSize] }),
@@ -79,16 +127,24 @@ const ethnicFrom = (first) => ETHNIC.map(([category, name, price, oldPrice, desc
 const POPULAR = [2, 5, 9, 10];
 const LATEST = [1, 24, 30, 14, 7, 17, 27, 31]; // shown as new collections, first one newest
 
-const ETHNIC_ADDED = { _id: 'ethnic-products' };
+// Each group is added to a running shop once. Its name is stored, so it must never change.
+const ADDED_LATER = [['ethnic-products', ETHNIC], ['everyday-products', EVERYDAY]];
 
-/** Brings a shop that is already running up to date, once. The admin's own products and changes stay as they are. */
+/** Brings a shop that is already running up to date. The admin's own products and changes stay as they are. */
 const upgrade = async () => {
-  if (await Setting.exists(ETHNIC_ADDED)) return;
-  const last = await Product.findOne().sort({ number: -1 });
-  if (!last) return; // a new shop gets everything from the seed
-  // Two servers starting together pick the same numbers, so the unique number keeps out the second copy.
-  await Product.insertMany(ethnicFrom(last.number + 1), { ordered: false }).catch((err) => { if (err.code !== 11000) throw err; });
-  await Setting.updateOne(ETHNIC_ADDED, {}, { upsert: true });
+  for (const [_id, list] of ADDED_LATER) {
+    if (await Setting.exists({ _id })) continue;
+    if (!(await Product.exists({}))) return; // a new shop gets everything from the seed
+    // Several servers can start together. Only the one that stores the name adds the products.
+    try { await Setting.create({ _id }); } catch (err) { if (err.code === 11000) continue; throw err; }
+    try {
+      const last = await Product.findOne().sort({ number: -1 });
+      await Product.insertMany(productsFrom(list, last.number + 1));
+    } catch (err) {
+      await Setting.deleteOne({ _id }); // so the next start tries again
+      throw err;
+    }
+  }
 };
 
 /** Adds the products, unless the shop already has some. */
@@ -103,7 +159,7 @@ const seedShop = async () => {
       createdAt: new Date(now - (LATEST.includes(number) ? LATEST.indexOf(number) : 100 + number) * 60 * 1000),
     })));
     await upgrade();
-    added.products = PRODUCTS.length + ETHNIC.length;
+    added.products = PRODUCTS.length + ETHNIC.length + EVERYDAY.length;
   }
   return added;
 };

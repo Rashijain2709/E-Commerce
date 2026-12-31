@@ -33,4 +33,4 @@ npm start              # shop on http://localhost:3000, API on port 5002
 
 To get your own admin account, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env` before `npm run seed`.
 
-The photos of the ethnic wear, the dresses and the home page banners come from [Unsplash](https://unsplash.com/license) and load from there.
+The photos of the ethnic wear, the dresses, the everyday clothes and the home page banners come from [Unsplash](https://unsplash.com/license) and load from there.

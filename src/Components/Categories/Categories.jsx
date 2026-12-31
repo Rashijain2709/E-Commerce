@@ -10,7 +10,7 @@ const Categories = ({ types }) => (
         ? <>{types.map(({ name, image, from }) => (
           <li key={name}><Link to={`/search?type=${name}`}><img src={image} alt="" width="350" height="418" loading="lazy" /><strong>{name}</strong><span>From {money(from)}</span></Link></li>
         ))}<li><Link className="categories-all" to="/search">See all products</Link></li></>
-        : Array.from({ length: 12 }, (_, i) => <li key={i} className="categories-empty" />)}
+        : Array.from({ length: 18 }, (_, i) => <li key={i} className="categories-empty" />)}
     </ul>
   </section>
 );

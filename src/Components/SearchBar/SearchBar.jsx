@@ -61,7 +61,7 @@ const SearchBar = () => {
     <form role="search" className="search-bar" ref={box} onSubmit={submit}>
       <input
         type="search" role="combobox" aria-label="Search products" aria-expanded={visible} aria-controls="search-options" aria-autocomplete="list" autoComplete="off"
-        aria-activedescendant={visible && active >= 0 ? `search-${active}` : undefined} placeholder="Try “women ethnic dress under 2000”" maxLength="60" value={text}
+        aria-activedescendant={visible && active >= 0 ? `search-${active}` : undefined} placeholder="Search for T-shirts, jeans, kurtas and more" maxLength="60" value={text}
         onChange={(e) => { setText(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onKeyDown={onKey}
       />
       <button className="search-bar-go" aria-label="Search"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg></button>

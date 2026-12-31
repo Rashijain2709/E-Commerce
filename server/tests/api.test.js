@@ -47,12 +47,12 @@ after(async () => { server.closeAllConnections(); server.close(); await mongoose
 
 test('seeding twice adds nothing the second time', async () => {
   assert.deepEqual(await require('../seedData').seedShop(), {});
-  assert.equal(await Product.countDocuments(), 61);
+  assert.equal(await Product.countDocuments(), 106);
 });
 
 test('products can be filtered, searched, sorted and paged', async () => {
   const women = (await call('GET', '/products?category=women&limit=5&page=3')).data;
-  assert.equal(women.total, 29); assert.equal(women.pages, 6); assert.equal(women.items.length, 5);
+  assert.equal(women.total, 34); assert.equal(women.pages, 7); assert.equal(women.items.length, 5);
   const found = (await call('GET', '/products?search=jacket%20navy')).data.items;
   assert.ok(found.length > 1 && found.every((p) => /navy/i.test(p.name) && /jacket/i.test(p.name)));
   const prices = (await call('GET', '/products?sort=price-low&limit=48')).data.items.map((p) => p.price);
@@ -67,8 +67,8 @@ test('products can be filtered, searched, sorted and paged', async () => {
   assert.equal((await call('GET', '/products/9999')).status, 404);
   assert.equal((await call('GET', '/products/abc')).status, 404);
   const featured = (await call('GET', '/products/featured')).data;
-  assert.equal(featured.popular.length, 4); assert.equal(featured.latest[0].number, 37);
-  assert.ok(featured.types.length === 11 && featured.types.every((t) => t.image && t.from > 0));
+  assert.equal(featured.popular.length, 4); assert.equal(featured.latest[0].number, 62);
+  assert.ok(featured.types.length === 17 && featured.types.every((t) => t.image && t.from > 0));
 });
 
 test('a search is read the way people type it', async () => {
@@ -90,18 +90,38 @@ test('a search is read the way people type it', async () => {
   assert.ok((await find('dresses')).items.every((p) => /dress|gown/i.test(p.name)));
 
   // Something the shop does not sell: say so, and still show the part that is known.
-  const jeans = await find('men jeans');
-  assert.ok(!jeans.exact && jeans.total > 0 && jeans.items.every((p) => p.category === 'men'));
+  const sandals = await find('men sandals');
+  assert.ok(!sandals.exact && sandals.total > 0 && sandals.items.every((p) => p.category === 'men'));
   assert.equal((await find('shoes')).total, 0);
 
   // A filter set by hand wins over the search, and an empty one switches it off.
   assert.ok((await find('women tops', '&category=men')).items.every((p) => p.category === 'men'));
-  assert.equal((await find('women', '&category=')).total, 61);
+  assert.equal((await find('women', '&category=')).total, 106);
 
   // The number beside a filter is what choosing it shows.
   const jackets = await find('jackets');
   for (const { value, count } of jackets.facets.color.filter((f) => f.count)) assert.equal((await find('jackets', `&color=${value}`)).total, count);
-  assert.equal((await call('GET', '/products?category[$ne]=men&search[$gt]=&color[]=Red')).data.total, 61);
+  assert.equal((await call('GET', '/products?category[$ne]=men&search[$gt]=&color[]=Red')).data.total, 106);
+});
+
+test('a T-shirt is found however it is typed', async () => {
+  const find = async (q) => (await call('GET', `/products?limit=48&search=${encodeURIComponent(q)}`)).data;
+  const all = await find('t-shirt');
+  assert.ok(all.total >= 20 && all.items.every((p) => /t-shirt/i.test(p.name)));
+  for (const q of ['Tshirt', 'TSHIRT', 't shirt', '  T   SHIRT ', 'T.Shirt', 't_shirts', 'tee', 'Tee Shirts', 'tshrt', 'T shrit']) {
+    const { total, exact } = await find(q);
+    assert.deepEqual([q, total, exact], [q, all.total, true]);
+  }
+  for (const q of ['MEN TSHIRT', "men's t shirt", 'mentshirt', 'tshirts for man']) {
+    const { items, exact } = await find(q);
+    assert.ok(exact && items.length >= 10 && items.every((p) => p.category === 'men' && /t-shirt/i.test(p.name)), q);
+  }
+  for (const [q, name] of [['SHIRTS', /[^-]shirt/i], ['jea ns', /jeans/i], ['pants', /trousers/i], ['sweat shirt', /sweatshirt/i]]) {
+    const { items, exact } = await find(q);
+    assert.ok(exact && items.length && items.every((p) => name.test(p.name)), q);
+  }
+  assert.equal((await find('T shrit')).corrected, 'tshirt');
+  assert.equal((await find('skirt')).total, 0); // not the same as a shirt
 });
 
 test('suggestions lead to searches that find something', async () => {
@@ -214,7 +234,7 @@ test('the admin can add, edit and hide products; customers cannot', async () => 
   const body = { name: 'New Shirt', description: 'A shirt', category: 'men', image: '/products/13.png', price: 2000, stock: 5 };
   assert.equal((await call('POST', '/admin/products', { token, body })).status, 403);
   const made = await call('POST', '/admin/products', { token: admin, body });
-  assert.equal(made.status, 201); assert.equal(made.data.number, 62);
+  assert.equal(made.status, 201); assert.equal(made.data.number, 107);
   assert.equal((await call('POST', '/admin/products', { token: admin, body: { ...body, price: -1 } })).status, 400);
   assert.equal((await call('POST', '/admin/products', { token: admin, body: { ...body, image: 'javascript:alert(1)' } })).status, 400);
   assert.equal((await call('PATCH', '/admin/products/37', { token: admin, body: { active: false, number: 1 } })).data.number, 37);
@@ -282,6 +302,6 @@ test('a running shop gets the new products once, after its own', async () => {
   const count = await Product.countDocuments();
   await Promise.all([upgrade(), upgrade()]);
   await upgrade();
-  assert.equal(await Product.countDocuments(), count + 25);
+  assert.equal(await Product.countDocuments(), count + 70);
   assert.equal((await Product.findOne({ number: 37 })).name, own.name);
 });

@@ -70,7 +70,7 @@ const ShopCategory = ({ category, title }) => {
       <div className="shop-category-head">
         <h1>{search ? `Results for “${(loaded && list.corrected) || search}”` : title}</h1>
         {loaded && search && list.corrected && <p>We changed the spelling. You typed “{search}”.</p>}
-        {loaded && search && !list.exact && <p className="shop-category-note">{list.total ? 'We have no exact match for this yet. Here are the closest products.' : 'We do not sell this yet. Try a type such as jackets, tops or hoodies.'}</p>}
+        {loaded && search && !list.exact && <p className="shop-category-note">{list.total ? 'We have no exact match for this yet. Here are the closest products.' : 'We do not sell this yet. Try a type such as T-shirts, jeans or kurtas.'}</p>}
       </div>
       <aside aria-label="Filters">{filters}</aside>
       <div className="shop-category-main">
