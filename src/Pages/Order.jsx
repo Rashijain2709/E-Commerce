@@ -48,13 +48,23 @@ const Order = () => {
         </div>
         <div><h2>Total</h2><OrderSummary order={order} /></div>
       </div>
-      <p role="alert" className="error">{problem}</p>
-      <p>
-        <Link to="/orders">All my orders</Link>{' '}
-        {order.status === 'placed' && (asking
-          ? <>Cancel this order? <button type="button" className="link" onClick={cancel}>Yes, cancel it</button>{' '}<button type="button" className="link" onClick={() => setAsking(false)}>No, keep it</button></>
-          : <button type="button" className="link" onClick={() => setAsking(true)}>Cancel order</button>)}
-      </p>
+      <div>
+        <p role="alert" className="error">{problem}</p>
+        <div className="order-actions">
+          {asking && order.status === 'placed' ? (
+            <>
+              <strong>Cancel this order?</strong>
+              <button type="button" className="button danger" onClick={cancel}>Yes, cancel it</button>
+              <button type="button" className="button outline" onClick={() => setAsking(false)}>No, keep it</button>
+            </>
+          ) : (
+            <>
+              <Link className="button" to="/orders">All my orders</Link>
+              {order.status === 'placed' && <button type="button" className="button outline danger" onClick={() => setAsking(true)}>Cancel order</button>}
+            </>
+          )}
+        </div>
+      </div>
     </div>
   );
 };
